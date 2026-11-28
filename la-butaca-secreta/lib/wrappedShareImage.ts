@@ -80,11 +80,23 @@ export type WrappedShareOptions = {
   achievementHighlights?: ShareAchievementHighlight[];
   /** Hasta 3 pósters destacados (no el muro completo), con su etiqueta. */
   spotlightPosters: SpotlightPoster[];
+  /**
+   * Hasta 2 personas destacadas (actor/actriz y director/a más
+   * repetidos) con su foto circular, como en la pantalla en vivo
+   * (PersonAvatar, components/wrapped/WrappedScreen.tsx y
+   * CommunityWrappedScreen.tsx) — campo opcional, solo lo usa el
+   * Resumen de la comunidad por ahora (a petición explícita: "todos
+   * esas fotos en las tarjetas de compartir imagen"), el personal no
+   * cambia.
+   */
+  personHighlights?: { name: string; label: string; photoUrl?: string }[];
   fontFamily?: string;
   logo?: DrawableImage | null;
   backdrops?: (DrawableImage | null)[];
   /** Imágenes ya cargadas de spotlightPosters, mismo orden (las rellena createWrappedShareImage). */
   posters?: (DrawableImage | null)[];
+  /** Imágenes ya cargadas de personHighlights, mismo orden (las rellena createWrappedShareImage). */
+  personPhotos?: (DrawableImage | null)[];
 };
 
 function roundedRect(
@@ -524,10 +536,101 @@ export function drawWrappedShareImage(
     medalsBottom = circleY + medalSize / 2 + 46 + 12;
   }
 
+  // ---------- Personas destacadas (actor/director más repetidos) ----------
+  let peopleBottom = medalsBottom;
+
+  const personHighlights = (options.personHighlights ?? []).slice(0, 2);
+
+  if (personHighlights.length > 0) {
+    const peopleTop = medalsBottom + 54;
+    const avatarSize = 108;
+    const PEOPLE_REFERENCE_COLS = 2;
+    const colW = gridW / PEOPLE_REFERENCE_COLS;
+    const rowW = personHighlights.length * colW;
+    const rowX = gridX + (gridW - rowW) / 2;
+    const loadedPhotos = options.personPhotos ?? [];
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#a1a1aa";
+    ctx.font = `700 22px ${font}`;
+    ctx.fillText("REPETISTE CON ELLOS", W / 2, peopleTop - 18);
+
+    const avatarCy = peopleTop + avatarSize / 2;
+
+    personHighlights.forEach((person, i) => {
+      const cx = rowX + i * colW + colW / 2;
+      const photo = loadedPhotos[i];
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, avatarCy, avatarSize / 2, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (photo && photo.width > 0 && photo.height > 0) {
+        const scale = Math.max(
+          avatarSize / photo.width,
+          avatarSize / photo.height
+        );
+
+        ctx.drawImage(
+          photo,
+          cx - (photo.width * scale) / 2,
+          avatarCy - (photo.height * scale) / 2,
+          photo.width * scale,
+          photo.height * scale
+        );
+      } else {
+        const fallback = ctx.createLinearGradient(
+          cx,
+          avatarCy - avatarSize / 2,
+          cx,
+          avatarCy + avatarSize / 2
+        );
+
+        fallback.addColorStop(0, "#7c2d12");
+        fallback.addColorStop(1, "#1c1917");
+        ctx.fillStyle = fallback;
+        ctx.fillRect(
+          cx - avatarSize / 2,
+          avatarCy - avatarSize / 2,
+          avatarSize,
+          avatarSize
+        );
+      }
+
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(251,191,36,0.5)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, avatarCy, avatarSize / 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 24px ${font}`;
+
+      const [nameLine = person.name] = wrapLines(
+        (text) => ctx.measureText(text).width,
+        person.name,
+        colW - 16,
+        1
+      );
+
+      ctx.fillText(nameLine, cx, avatarCy + avatarSize / 2 + 34);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = `700 19px ${font}`;
+      ctx.fillText(person.label.toUpperCase(), cx, avatarCy + avatarSize / 2 + 58);
+    });
+
+    peopleBottom = avatarCy + avatarSize / 2 + 58 + 14;
+  }
+
   // ---------- Lo más importante: títulos y género (la racha se
   // movió a la 2ª imagen, lib/wrappedShareImage2.ts, para no
   // repetirla en las dos) ----------
-  const statsY = medalsBottom + 50;
+  const statsY = peopleBottom + 50;
   const statsGap = 14;
   const statsH = 140;
 
@@ -722,10 +825,15 @@ export function drawWrappedShareImage(
 export async function createWrappedShareImage(
   options: WrappedShareOptions
 ): Promise<Blob> {
-  const [posters, logo, backdrops] = await Promise.all([
+  const [posters, logo, backdrops, personPhotos] = await Promise.all([
     Promise.all(options.spotlightPosters.map((pick) => loadImage(pick.url))),
     loadImage("/Logo.png"),
     Promise.all(BACKDROP_FILES.map((file) => loadImage(file))),
+    Promise.all(
+      (options.personHighlights ?? []).map((person) =>
+        person.photoUrl ? loadImage(person.photoUrl) : Promise.resolve(null)
+      )
+    ),
   ]);
 
   try {
@@ -749,7 +857,7 @@ export async function createWrappedShareImage(
     throw new Error("Tu navegador no puede crear la imagen.");
   }
 
-  drawWrappedShareImage(ctx, { ...options, posters, logo, backdrops });
+  drawWrappedShareImage(ctx, { ...options, posters, logo, backdrops, personPhotos });
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

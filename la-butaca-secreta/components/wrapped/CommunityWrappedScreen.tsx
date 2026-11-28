@@ -4,16 +4,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useWrappedCastHighlights } from "@/hooks/useWrappedCastHighlights";
 import { track } from "@/lib/analytics";
 import { posterSource } from "@/lib/share";
 import { recordShareEvent } from "@/lib/supabase/achievements";
 import {
+  fetchCommunityCanonRanking,
   fetchCommunityWrappedStats,
+  type CommunityCanonPick,
   type CommunityWrappedStats,
 } from "@/lib/supabase/communityWrapped";
+import type { GenreShare } from "@/lib/wrapped";
 import { createWrappedShareImage } from "@/lib/wrappedShareImage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { ShareIcon } from "@/components/icons/Icons";
+import {
+  FireIcon,
+  GemIcon,
+  PersonIcon,
+  ShareIcon,
+} from "@/components/icons/Icons";
 
 /**
  * Resumen Anual de la comunidad: el "wrapped" al que ahora lleva el
@@ -25,12 +34,32 @@ import { ShareIcon } from "@/components/icons/Icons";
  * final, con el botón "¿Has visto el tuyo?").
  *
  * Mismo lenguaje visual que WrappedScreen (tarjetas de cristal, texto
- * marquesina enorme, tarjeta final con imagen para compartir) pero
- * reescrito en un archivo propio y más corto: solo 4 categorías con
- * datos que de verdad existen agregados hoy (supabase/migrations/
- * 202611281930_wrapped_comunidad.sql) — nada de racha ni de El Canon,
- * que son conceptos por cuenta y no tienen un equivalente agregado con
- * sentido.
+ * marquesina enorme, tarjeta final con imagen para compartir).
+ *
+ * Segunda ronda (a petición explícita, con 4 screenshots del Resumen
+ * personal como referencia): "Los generos en vez de tres barras que
+ * sea un grafico lineal (los que parecen montañas) donde salgan todos
+ * los géneros y quiero todas estas tarjetas pero con los dstos de toda
+ * la comunidad y todos esas fotos en las tarjetas de comparir imagen".
+ * Ahora sí hay equivalentes agregados con sentido para todo lo que
+ * pidió, aclarados con AskUserQuestion antes de construirlos:
+ * - Género: gráfico de "montañas" (GenreMountainChart, más abajo) con
+ *   TODOS los géneros de la comunidad, no solo el top 3 (community_
+ *   top_genres ya no recorta a 5 filas, ver la migración ampliada).
+ * - El Canon: "las más vistas de esa lista" (respuesta libre del
+ *   usuario, no una de las opciones ofrecidas) — ranking de los
+ *   títulos de data/canon/canon250.ts más vistos por la comunidad
+ *   este año (fetchCommunityCanonRanking).
+ * - Joya oculta: "mejor valorada, poco vista" — se reutiliza tal cual
+ *   pickTrendyAndHiddenGem (lib/wrappedExtras.ts), la misma función
+ *   que usa el Resumen personal, sobre candidatos agregados de toda
+ *   la comunidad (community_title_ratings).
+ * - Repetiste con ellos (actor/director): se reutiliza el mismo hook
+ *   que el Resumen personal (useWrappedCastHighlights), pero con los
+ *   50 títulos más vistos por la COMUNIDAD en vez de los de una
+ *   cuenta — sigue respetando el límite de /api/credits.
+ * - Cifras: se añaden histograma mensual y racha más larga (de
+ *   actividad de cualquier cuenta, no de una sola), agregados.
  */
 
 const CARD =
@@ -54,10 +83,204 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
   portada: { glowA: "rgba(220,38,38,0.3)", glowB: "rgba(251,191,36,0.16)" },
   total: { glowA: "rgba(251,191,36,0.28)", glowB: "rgba(220,38,38,0.16)" },
   genero: { glowA: "rgba(59,130,246,0.26)", glowB: "rgba(21,128,61,0.18)" },
+  progreso: { glowA: "rgba(168,85,247,0.26)", glowB: "rgba(234,88,12,0.14)" },
+  descubriste: { glowA: "rgba(234,88,12,0.3)", glowB: "rgba(59,130,246,0.16)" },
   logros: { glowA: "rgba(234,88,12,0.3)", glowB: "rgba(21,128,61,0.14)" },
   cta: { glowA: "rgba(15,118,110,0.3)", glowB: "rgba(251,191,36,0.14)" },
   final: { glowA: "rgba(220,38,38,0.3)", glowB: "rgba(251,191,36,0.18)" },
 };
+
+/**
+ * Gráfico de "montañas" (línea suave + área rellena) con TODOS los
+ * géneros de la comunidad, a petición explícita ("que sea un grafico
+ * lineal... donde salgan todos los géneros"). No hay ningún
+ * componente de gráficos en el resto de la web que reutilizar (solo
+ * iconos decorativos en SVG), así que es una curva propia: una Bézier
+ * cúbica suave entre cada punto consecutivo (control horizontal a
+ * medio camino), sin librería — la web no usa ninguna de gráficos en
+ * ningún otro sitio. Solo se etiquetan los 3 picos más altos (el resto
+ * son puntos sin texto): con 15-20 géneros reales, poner un nombre
+ * bajo cada uno sería ilegible en una tarjeta de móvil.
+ */
+function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
+  if (genres.length === 0) return null;
+
+  const W = 300;
+  const H = 96;
+  const PAD_TOP = 14;
+  const PAD_BOTTOM = 6;
+  const maxCount = Math.max(...genres.map((g) => g.count));
+
+  const points = genres.map((g, i) => {
+    const x = genres.length === 1 ? W / 2 : (i / (genres.length - 1)) * W;
+    const y =
+      H -
+      PAD_BOTTOM -
+      (maxCount > 0 ? (g.count / maxCount) * (H - PAD_TOP - PAD_BOTTOM) : 0);
+
+    return { x, y };
+  });
+
+  const linePath = points.reduce((d, p, i) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+
+    const prev = points[i - 1];
+    const cx = (prev.x + p.x) / 2;
+
+    return `${d} C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+  }, "");
+
+  const areaPath = `${linePath} L ${points[points.length - 1].x} ${H} L ${points[0].x} ${H} Z`;
+
+  // Picos a etiquetar: el top 3 por nº de visionados (no por posición
+  // en el eje), para no amontonar texto si dos géneros altos quedan
+  // seguidos.
+  const topLabeled = new Set(
+    [...genres]
+      .map((g, i) => ({ g, i }))
+      .sort((a, b) => b.g.count - a.g.count)
+      .slice(0, 3)
+      .map(({ i }) => i)
+  );
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H + 20}`}
+        className="h-20 w-full"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="genreMountainFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d={areaPath} fill="url(#genreMountainFill)" />
+        <path
+          d={linePath}
+          fill="none"
+          stroke="#93c5fd"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+        {points.map((p, i) => (
+          <circle
+            key={genres[i].name}
+            cx={p.x}
+            cy={p.y}
+            r={topLabeled.has(i) ? 3.5 : 2}
+            fill={topLabeled.has(i) ? "#fbbf24" : "#93c5fd"}
+          />
+        ))}
+        {points.map((p, i) =>
+          topLabeled.has(i) ? (
+            <text
+              key={`label-${genres[i].name}`}
+              x={p.x}
+              y={Math.max(10, p.y - 8)}
+              textAnchor={i === 0 ? "start" : i === genres.length - 1 ? "end" : "middle"}
+              fontSize={9}
+              fontWeight={700}
+              fill="#fde68a"
+            >
+              {genres[i].name}
+            </text>
+          ) : null
+        )}
+      </svg>
+      <p className="mt-1 text-[11px] text-zinc-500">
+        {genres.length} géneros distintos este año, de {genres[0].name} a{" "}
+        {genres[genres.length - 1].name}.
+      </p>
+    </div>
+  );
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+/**
+ * Pequeña copia de PersonAvatar/titlesLine (components/wrapped/
+ * WrappedScreen.tsx): el Resumen personal es un archivo estable que
+ * no se toca en esta ronda, así que en vez de extraerlas a un archivo
+ * compartido (y editar ese archivo igualmente para importarlas) se
+ * duplican aquí — son dos funciones pequeñas y puramente
+ * presentacionales, sin lógica de negocio.
+ */
+function PersonAvatar({
+  name,
+  photoPath,
+  gradient,
+}: {
+  name: string;
+  photoPath?: string | null;
+  gradient: string;
+}) {
+  const src = posterSource(photoPath ?? undefined);
+
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        className="h-16 w-16 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <span
+      className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} text-base font-bold text-white`}
+    >
+      {initialsOf(name) || <PersonIcon size={24} />}
+    </span>
+  );
+}
+
+function titlesLine(titles: string[]): string {
+  const shown = titles.slice(0, 2);
+  const rest = titles.length - shown.length;
+
+  if (rest <= 0) return shown.join(" y ");
+
+  return `${shown.join(", ")} y ${rest} más`;
+}
+
+const POSTER_THUMB_SIZES = { md: "h-20 w-14", sm: "h-12 w-8" } as const;
+
+function PosterThumb({
+  url,
+  size = "md",
+}: {
+  url?: string;
+  size?: keyof typeof POSTER_THUMB_SIZES;
+}) {
+  const src = posterSource(url);
+  const dims = POSTER_THUMB_SIZES[size];
+
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        className={`${dims} shrink-0 rounded-lg object-cover`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${dims} shrink-0 rounded-lg bg-gradient-to-br from-zinc-700 to-zinc-900`}
+    />
+  );
+}
 
 function GiftWrapLayer({ wrap }: { wrap: PaperScheme }) {
   return (
@@ -102,7 +325,10 @@ function siteFont(): string {
   }
 }
 
-function buildSlides(stats: CommunityWrappedStats): Slide[] {
+function buildSlides(
+  stats: CommunityWrappedStats,
+  canonTop: CommunityCanonPick[]
+): Slide[] {
   const slides: Slide[] = [];
 
   slides.push({
@@ -231,27 +457,62 @@ function buildSlides(stats: CommunityWrappedStats): Slide[] {
             </p>
           </div>
         )}
+
+        {stats.monthlyCounts.some((m) => m.count > 0) && (
+          <div className="flex items-end gap-1 pt-1">
+            {stats.monthlyCounts.map((m) => {
+              const maxMonth = Math.max(
+                ...stats.monthlyCounts.map((x) => x.count),
+                1
+              );
+
+              return (
+                <div key={m.monthIndex} className="flex flex-1 flex-col items-center gap-0.5">
+                  <div
+                    className="w-full rounded-t bg-amber-400/70"
+                    style={{ height: `${Math.max(2, (m.count / maxMonth) * 28)}px` }}
+                  />
+                  <span className="text-[8px] text-zinc-500">{m.label[0]}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {stats.longestStreak > 0 && (
+          <p className="text-xs text-zinc-400">
+            🔥 Racha más larga de la comunidad:{" "}
+            <span className="font-bold text-amber-300">
+              {stats.longestStreak}{" "}
+              {stats.longestStreak === 1 ? "día" : "días"} seguidos
+            </span>{" "}
+            con alguna cuenta viendo algo.
+          </p>
+        )}
       </div>
     ),
   });
 
-  if (stats.topGenres.length > 0 || stats.topTitle) {
+  if (stats.topGenres.length > 0) {
     const [first, ...rest] = stats.topGenres;
 
     slides.push({
       id: "genero",
       node: (
         <div className="flex h-full flex-col justify-center gap-3">
-          <Eyebrow>El género y lo más visto</Eyebrow>
+          <Eyebrow>El género de la comunidad</Eyebrow>
 
           {first && (
             <>
               <h2
-                className="marquee-font text-[48px] leading-[0.92] text-white"
+                className="marquee-font text-[40px] leading-[0.92] text-white"
                 style={DISPLAY_TRACKING}
               >
                 {first.name}, sin duda.
               </h2>
+
+              <GenreMountainChart genres={stats.topGenres} />
+
               <div className="flex flex-col gap-1.5">
                 {[first, ...rest.slice(0, 2)].map((g, i) => (
                   <div
@@ -276,42 +537,65 @@ function buildSlides(stats: CommunityWrappedStats): Slide[] {
               </div>
             </>
           )}
-
-          {stats.topTitle && (
-            <div
-              className={`${CARD} flex items-center gap-3 !p-3 border-red-500/25 bg-red-500/22`}
-            >
-              {posterSource(stats.topTitle.posterUrl) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={posterSource(stats.topTitle.posterUrl)}
-                  alt=""
-                  className="h-20 w-14 shrink-0 rounded-lg object-cover"
-                />
-              ) : (
-                <div className="h-20 w-14 shrink-0 rounded-lg bg-gradient-to-br from-zinc-700 to-zinc-900" />
-              )}
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-red-300">
-                  Lo más visto de la comunidad
-                </p>
-                <p
-                  className="marquee-font truncate text-2xl text-white"
-                  style={DISPLAY_TRACKING}
-                >
-                  {stats.topTitle.title}
-                </p>
-                <p className="truncate text-xs text-zinc-400">
-                  {stats.topTitle.watcherCount}{" "}
-                  {stats.topTitle.watcherCount === 1
-                    ? "cuenta lo vio"
-                    : "cuentas distintas lo vieron"}{" "}
-                  este año.
-                </p>
-              </div>
-            </div>
-          )}
         </div>
+      ),
+    });
+  }
+
+  if (canonTop.length > 0) {
+    slides.push({
+      id: "progreso",
+      node: (
+        <div className="flex h-full flex-col justify-center gap-3">
+          <Eyebrow>El Canon de la comunidad</Eyebrow>
+          <h2
+            className="marquee-font text-[36px] leading-[0.95] text-white"
+            style={DISPLAY_TRACKING}
+          >
+            Las más vistas de El Canon.
+          </h2>
+          <p className="text-sm text-zinc-300">
+            De los 250 títulos de El Canon, estas son las que más cuentas
+            distintas han marcado como vistas este {stats.year}.
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {canonTop.slice(0, 5).map((pick, i) => (
+              <div
+                key={pick.tmdbId}
+                className={`${CARD} flex items-center gap-3 !p-2.5 ${
+                  i === 0 ? "border-purple-400/30 bg-purple-400/10" : ""
+                }`}
+              >
+                <span className="marquee-font w-5 text-center text-base text-zinc-400">
+                  {i + 1}
+                </span>
+                <PosterThumb url={pick.posterUrl} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-white">
+                    {pick.title}
+                  </p>
+                  <p className="truncate text-[11px] text-zinc-400">
+                    {pick.watcherCount}{" "}
+                    {pick.watcherCount === 1 ? "cuenta" : "cuentas"} distintas
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+    });
+  }
+
+  if (stats.topTitlesForCast.length > 0 || stats.hiddenGem || stats.topTitle) {
+    slides.push({
+      id: "descubriste",
+      node: (
+        <CommunityCastSlide
+          titles={stats.topTitlesForCast}
+          topTitle={stats.topTitle}
+          hiddenGem={stats.hiddenGem}
+        />
       ),
     });
   }
@@ -365,15 +649,209 @@ function buildSlides(stats: CommunityWrappedStats): Slide[] {
   return slides;
 }
 
+/** "Dato curioso": qué parte de los títulos-base lleva a esta persona. */
+function sharePercent(count: number, total: number): number | null {
+  if (total <= 0) return null;
+
+  return Math.round((count / total) * 100);
+}
+
+/**
+ * "Repetiste y descubriste" de la comunidad: mismo
+ * useWrappedCastHighlights que el Resumen personal, pero sobre los
+ * 50 títulos más vistos por TODA la comunidad (stats.topTitlesForCast,
+ * community_top_titles) en vez de los títulos de una cuenta — sigue
+ * respetando el límite de /api/credits (60 peticiones/min), ya que el
+ * hook ya recorta a MAX_TITLES=50 y reparte en tandas de 5. Junto al
+ * actor/director más repetidos en esos títulos van "lo más trendy"
+ * (= topTitle, el más visto de todos) y la joya oculta de la comunidad
+ * (mejor valorada entre las poco vistas, ya calculada en stats).
+ */
+function CommunityCastSlide({
+  titles,
+  topTitle,
+  hiddenGem,
+}: {
+  titles: { tmdbId: number; mediaType: "movie" | "tv"; title: string }[];
+  topTitle?: CommunityWrappedStats["topTitle"];
+  hiddenGem?: CommunityWrappedStats["hiddenGem"];
+}) {
+  const { highlights, loading, capped } = useWrappedCastHighlights(titles);
+
+  const actorPercent = highlights?.actor
+    ? sharePercent(highlights.actor.count, titles.length)
+    : null;
+  const directorPercent = highlights?.director
+    ? sharePercent(highlights.director.count, titles.length)
+    : null;
+
+  if (loading) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+        <Eyebrow>Repetiste y descubriste</Eyebrow>
+        <p className="text-sm text-zinc-400">
+          Mirando los títulos del año de toda la comunidad…
+        </p>
+      </div>
+    );
+  }
+
+  const hasActor = Boolean(highlights?.actor);
+  const hasDirector = Boolean(highlights?.director);
+  const hasAnything = hasActor || hasDirector || topTitle || hiddenGem;
+
+  return (
+    <div className="flex h-full flex-col justify-center gap-2 overflow-y-auto">
+      <Eyebrow>Repetiste y descubriste</Eyebrow>
+
+      {!hasAnything && (
+        <p className="max-w-[30ch] text-base text-zinc-300">
+          Este año no se repitió ningún actor, actriz o director lo bastante
+          entre los títulos más vistos de la comunidad.
+        </p>
+      )}
+
+      {highlights?.actor && (
+        <div className={`${CARD} flex items-center gap-3 !p-2.5`}>
+          <PersonAvatar
+            name={highlights.actor.name}
+            photoPath={highlights.actor.photoPath}
+            gradient="from-red-700 to-amber-800"
+          />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-400">
+              El actor/actriz más repetido
+            </p>
+            <p
+              className="marquee-font truncate text-xl text-white"
+              style={DISPLAY_TRACKING}
+            >
+              {highlights.actor.name}
+            </p>
+            <p className="text-xs font-bold text-amber-300">
+              {highlights.actor.count} de los títulos más vistos
+            </p>
+            {highlights.actor.titles.length > 0 && (
+              <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                En {titlesLine(highlights.actor.titles)}
+              </p>
+            )}
+            {actorPercent !== null && (
+              <p className="mt-0.5 truncate text-[11px] text-amber-200">
+                🍿 Apareció en el {actorPercent}% de lo más visto.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {highlights?.director && (
+        <div className={`${CARD} flex items-center gap-3 !p-2.5`}>
+          <PersonAvatar
+            name={highlights.director.name}
+            photoPath={highlights.director.photoPath}
+            gradient="from-blue-700 to-blue-950"
+          />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-400">
+              El director/a más repetido
+            </p>
+            <p
+              className="marquee-font truncate text-xl text-white"
+              style={DISPLAY_TRACKING}
+            >
+              {highlights.director.name}
+            </p>
+            <p className="text-xs font-bold text-amber-300">
+              {highlights.director.count} de los títulos más vistos
+            </p>
+            {directorPercent !== null && (
+              <p className="mt-0.5 truncate text-[11px] text-amber-200">
+                🎬 Firmó el {directorPercent}% de lo más visto.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {topTitle && (
+        <div
+          className={`${CARD} flex items-center gap-3 !p-2.5 border-red-500/25 bg-red-500/22`}
+        >
+          <PosterThumb url={topTitle.posterUrl} />
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-red-300">
+              <FireIcon size={12} /> Lo más trendy de la comunidad
+            </p>
+            <p
+              className="marquee-font truncate text-xl text-white"
+              style={DISPLAY_TRACKING}
+            >
+              {topTitle.title}
+            </p>
+            <p className="truncate text-xs text-zinc-400">
+              {topTitle.watcherCount}{" "}
+              {topTitle.watcherCount === 1 ? "cuenta lo vio" : "cuentas lo vieron"}.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {hiddenGem && (
+        <div
+          className={`${CARD} flex items-center gap-3 !p-2.5 border-amber-400/25 bg-amber-400/22`}
+        >
+          <PosterThumb url={hiddenGem.posterUrl} />
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-amber-300">
+              <GemIcon size={12} /> La joya oculta de la comunidad
+            </p>
+            <p
+              className="marquee-font truncate text-xl text-white"
+              style={DISPLAY_TRACKING}
+            >
+              {hiddenGem.title}
+            </p>
+            <p className="text-xs leading-snug text-zinc-400">
+              {"★".repeat(Math.round(hiddenGem.rating))} de media, casi nadie
+              más la ha visto.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {capped && (
+        <p className="text-[10px] text-zinc-500">
+          Calculado sobre los títulos más vistos de la comunidad.
+        </p>
+      )}
+    </div>
+  );
+}
+
 type FinalCardState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; file: File; url: string };
 
-function CommunityFinalShareCard({ stats }: { stats: CommunityWrappedStats }) {
+function CommunityFinalShareCard({
+  stats,
+  canonTop,
+}: {
+  stats: CommunityWrappedStats;
+  canonTop: CommunityCanonPick[];
+}) {
   const { session } = useAuth();
   const [state, setState] = useState<FinalCardState>({ status: "loading" });
   const [message, setMessage] = useState("");
+  // Mismo hook que la diapositiva "descubriste" (CommunityCastSlide):
+  // su caché de módulo (creditsCache, hooks/useWrappedCastHighlights.ts)
+  // hace que esta segunda llamada no repita peticiones a /api/credits
+  // si esa diapositiva ya se vio — y si no, las pide ella misma (sigue
+  // acotada a los 50 títulos más vistos de la comunidad).
+  const { highlights: castHighlights } = useWrappedCastHighlights(
+    stats.topTitlesForCast
+  );
 
   const fileName = `wrapped-comunidad-${stats.year}-la-butaca-secreta.png`;
 
@@ -430,15 +908,61 @@ function CommunityFinalShareCard({ stats }: { stats: CommunityWrappedStats }) {
           ].filter((s): s is { label: string; value: string; color: string } =>
             Boolean(s)
           ),
-          spotlightPosters: stats.topTitle
-            ? [
-                {
+          // Hasta 3 pósters (misma referencia a 3 columnas que ya usaba
+          // esto con 1 solo): lo más visto, la más vista de El Canon y
+          // la joya oculta — las 3 "tarjetas de póster" que pidió el
+          // usuario en la imagen para compartir.
+          spotlightPosters: [
+            stats.topTitle
+              ? {
                   url: posterSource(stats.topTitle.posterUrl) ?? "",
-                  label: "Lo más visto por la comunidad",
+                  label: "Lo más visto",
                   detail: `${stats.topTitle.watcherCount} cuentas`,
-                },
-              ].filter((p) => Boolean(p.url))
-            : [],
+                }
+              : null,
+            canonTop[0]
+              ? {
+                  url: posterSource(canonTop[0].posterUrl) ?? "",
+                  label: "Top de El Canon",
+                  detail: `${canonTop[0].watcherCount} cuentas`,
+                }
+              : null,
+            stats.hiddenGem
+              ? {
+                  url: posterSource(stats.hiddenGem.posterUrl) ?? "",
+                  label: "Joya oculta",
+                  detail: "★".repeat(Math.round(stats.hiddenGem.rating)),
+                }
+              : null,
+          ].filter(
+            (p): p is { url: string; label: string; detail: string } =>
+              Boolean(p && p.url)
+          ),
+          // Actor/actriz y director/a más repetidos entre los títulos
+          // más vistos de la comunidad, con su foto circular — a
+          // petición explícita de incluir "todas esas fotos" en la
+          // imagen para compartir.
+          personHighlights: [
+            castHighlights?.actor
+              ? {
+                  name: castHighlights.actor.name,
+                  label: "Actor/actriz repetido",
+                  photoUrl:
+                    posterSource(castHighlights.actor.photoPath ?? undefined) ??
+                    undefined,
+                }
+              : null,
+            castHighlights?.director
+              ? {
+                  name: castHighlights.director.name,
+                  label: "Director/a repetido",
+                  photoUrl:
+                    posterSource(
+                      castHighlights.director.photoPath ?? undefined
+                    ) ?? undefined,
+                }
+              : null,
+          ].filter((p): p is NonNullable<typeof p> => Boolean(p)),
           fontFamily: siteFont(),
         });
 
@@ -461,8 +985,12 @@ function CommunityFinalShareCard({ stats }: { stats: CommunityWrappedStats }) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
+    // castHighlights depende de una petición aparte (useWrappedCastHighlights,
+    // bajo demanda) que normalmente aún no ha terminado en el primer
+    // render: sin esta dependencia la imagen se generaría sin fotos de
+    // actor/director si llegan tarde. Se vuelve a generar si cambian.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats.year]);
+  }, [stats.year, castHighlights]);
 
   const file = state.status === "ready" ? state.file : null;
 
@@ -614,7 +1142,11 @@ function HeaderShareButton({ stats }: { stats: CommunityWrappedStats }) {
 type State =
   | { status: "loading" }
   | { status: "empty" }
-  | { status: "ready"; stats: CommunityWrappedStats };
+  | {
+      status: "ready";
+      stats: CommunityWrappedStats;
+      canonTop: CommunityCanonPick[];
+    };
 
 type Props = { year: number };
 
@@ -626,11 +1158,19 @@ export default function CommunityWrappedScreen({ year }: Props) {
     let cancelled = false;
 
     async function run() {
-      const stats = await fetchCommunityWrappedStats(year);
+      // En paralelo: El Canon se resuelve aparte (fetch a /api/canon +
+      // title_watch_counts, lib/supabase/communityWrapped.ts) porque no
+      // es una cifra agregada simple como el resto de fetchCommunityWrappedStats.
+      const [stats, canonTop] = await Promise.all([
+        fetchCommunityWrappedStats(year),
+        fetchCommunityCanonRanking(year),
+      ]);
 
       if (cancelled) return;
 
-      setState(stats ? { status: "ready", stats } : { status: "empty" });
+      setState(
+        stats ? { status: "ready", stats, canonTop } : { status: "empty" }
+      );
 
       if (stats) track("summary_open", { screen: "wrapped_comunidad" });
     }
@@ -659,8 +1199,8 @@ export default function CommunityWrappedScreen({ year }: Props) {
     );
   }
 
-  const { stats } = state;
-  const slides = buildSlides(stats);
+  const { stats, canonTop } = state;
+  const slides = buildSlides(stats, canonTop);
   const total = slides.length + 1; // +1: la tarjeta final con la imagen para compartir
 
   const currentWrapId = index < slides.length ? slides[index]?.id : "final";
@@ -712,7 +1252,7 @@ export default function CommunityWrappedScreen({ year }: Props) {
           {index < slides.length ? (
             slides[index].node
           ) : (
-            <CommunityFinalShareCard stats={stats} />
+            <CommunityFinalShareCard stats={stats} canonTop={canonTop} />
           )}
         </div>
 
