@@ -38,6 +38,16 @@ import type { CSSProperties } from "react";
  * 140/165px). El sello pasa a ir debajo del titular (ya no hay sitio
  * a su lado) en vez de en la misma fila.
  *
+ * Las rondas de "agranda el logo/'Edición limitada'" subieron el
+ * ancho base (no solo sm:) a 162px para que cupiera todo, pero en un
+ * móvil real de verdad (más estrecho que el viewport de prueba de
+ * 390px, o con metrics de fuente algo distintas) eso se veía
+ * demasiado grande: tapaba buena parte de "Tu sesión" en vez de ser
+ * un detalle en la esquina. Se separan los tamaños por breakpoint:
+ * en móvil (sin prefijo) todo vuelve a ser más pequeño (120px de
+ * ancho, icono y letras más chicos); a partir de sm: se mantienen los
+ * tamaños ya afinados (190px), donde sí había sitio de sobra.
+ *
  * El número de serie y "Edición limitada" se quitaron en esa ronda
  * por no caber bien, pero se pidió explícitamente no quitarlos: están
  * de vuelta, en letra muy pequeña (son detalle decorativo, no
@@ -85,14 +95,14 @@ export default function WrappedTicket() {
       className="
         group
         absolute
-        right-3
+        right-2
         top-2
         z-40
         flex
-        w-[162px]
+        w-[120px]
         rotate-6
         items-center
-        gap-1
+        gap-0.5
         border
         border-red-900/40
         text-left
@@ -109,6 +119,7 @@ export default function WrappedTicket() {
         sm:right-6
         sm:top-4
         sm:w-[190px]
+        sm:gap-1
       "
       style={{
         ...notchedCorners,
@@ -125,7 +136,7 @@ export default function WrappedTicket() {
           numerito impreso de una entrada real. */}
       <span
         aria-hidden="true"
-        className="absolute right-1 top-0.5 font-mono text-[5px] tracking-wider text-red-900/45"
+        className="absolute right-0.5 top-0.5 font-mono text-[4px] tracking-wider text-red-900/45 sm:right-1 sm:text-[5px]"
       >
         Nº 48283
       </span>
@@ -142,18 +153,21 @@ export default function WrappedTicket() {
           border-r
           border-dotted
           border-red-900/30
-          py-1.5
-          pl-1.5
-          pr-1.5
+          py-1
+          pl-1
+          pr-1
+          sm:py-1.5
+          sm:pl-1.5
+          sm:pr-1.5
         "
       >
         <img
           src="/butaca-icon.png"
           alt=""
           aria-hidden="true"
-          className="h-7 w-auto shrink-0"
+          className="h-5 w-auto shrink-0 sm:h-7"
         />
-        <span className="marquee-font text-[7px] leading-tight text-red-950/90">
+        <span className="marquee-font text-[6px] leading-tight text-red-950/90 sm:text-[7px]">
           LA BUTACA
           <br />
           <span className="text-red-800/80">SECRETA</span>
@@ -161,16 +175,16 @@ export default function WrappedTicket() {
       </div>
 
       {/* Titular + sello */}
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 py-1.5 pr-2">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1 pr-1.5 sm:gap-1 sm:py-1.5 sm:pr-2">
         <span
-          className="marquee-font text-[13px] leading-tight text-[#5c1a1a]"
+          className="marquee-font text-[10px] leading-tight text-[#5c1a1a] sm:text-[13px]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
         >
           Resumen Anual 2026
         </span>
 
         <div className="flex w-full items-center justify-between gap-1">
-          <span className="whitespace-nowrap text-[7px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
+          <span className="whitespace-nowrap text-[6px] uppercase leading-tight tracking-[0.08em] text-amber-900/60 sm:text-[7px]">
             Edición limitada
           </span>
 
@@ -188,13 +202,15 @@ export default function WrappedTicket() {
               border
               border-double
               border-red-800/70
-              px-1
+              px-0.5
               py-0.5
-              text-[5px]
+              text-[4px]
               leading-none
               text-red-800/80
               transition-transform
               group-hover:rotate-0
+              sm:px-1
+              sm:text-[5px]
             "
           >
             VER
