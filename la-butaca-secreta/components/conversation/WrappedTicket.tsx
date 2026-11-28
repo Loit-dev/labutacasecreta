@@ -187,7 +187,7 @@ export default function WrappedTicket() {
       </div>
 
       {/* Titular + sello */}
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1 pr-1.5 sm:gap-1 sm:py-1.5 sm:pr-2">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1.5 pr-2.5 sm:gap-1 sm:py-2.5 sm:pr-3.5">
         <span
           className="marquee-font mt-2.5 whitespace-nowrap text-[10px] leading-tight text-[#5c1a1a] sm:mt-3.5 sm:text-[13px]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
