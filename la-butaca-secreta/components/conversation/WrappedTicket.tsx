@@ -61,6 +61,13 @@ import type { CSSProperties } from "react";
  * portada oscura). Sin "Wrapped" en el texto (nombre interno en
  * inglés que no se usa en ningún otro sitio de la app: ver nota en
  * WrappedRibbon.tsx) — el titular dice "Resumen Anual 2026".
+ *
+ * Rondas posteriores: se quitó "La Butaca Secreta" del logo (solo
+ * icono, bien centrado); se quitó "2026" del titular (queda "Resumen
+ * Anual"), se bajó una línea (mt-2.5/mt-3.5) y se agrandó junto con el
+ * número de serie. Inclinación: rotate-12 → a petición explícita
+ * ("inclínalo 3 veces más de lo que lo has hecho") se multiplica por
+ * 3 el ángulo ya alcanzado: rotate-[36deg].
  */
 export default function WrappedTicket() {
   // Cuatro cuartos de círculo recortados en las esquinas (mordida de
@@ -100,7 +107,7 @@ export default function WrappedTicket() {
         z-40
         flex
         w-[120px]
-        rotate-12
+        rotate-[36deg]
         items-center
         gap-0.5
         border
@@ -136,51 +143,49 @@ export default function WrappedTicket() {
           numerito impreso de una entrada real. */}
       <span
         aria-hidden="true"
-        className="absolute right-0.5 top-0.5 font-mono text-[4px] tracking-wider text-red-900/45 sm:right-1 sm:text-[5px]"
+        className="absolute right-0.5 top-0.5 font-mono text-[6px] tracking-wider text-red-900/45 sm:right-1 sm:text-[8px]"
       >
         Nº 48283
       </span>
 
-      {/* Logo, separado del resto por una línea de "ojales" (puntos),
-          como el troquelado de una entrada. */}
+      {/* Logo (solo el icono, sin "LA BUTACA SECRETA": a petición
+          explícita, para que quede más limpio a este tamaño tan
+          pequeño), separado del resto por una línea de "ojales"
+          (puntos), como el troquelado de una entrada. Centrado en su
+          columna (justify-center) en vez de arriba del todo, ahora
+          que no hay texto debajo que lo empuje visualmente. */}
       <div
         className="
           flex
           shrink-0
-          flex-col
-          items-start
-          gap-0.5
+          items-center
+          justify-center
           border-r
           border-dotted
           border-red-900/30
           py-1
           pl-1
-          pr-1
+          pr-1.5
           sm:py-1.5
           sm:pl-1.5
-          sm:pr-1.5
+          sm:pr-2
         "
       >
         <img
           src="/butaca-icon.png"
           alt=""
           aria-hidden="true"
-          className="h-5 w-auto shrink-0 sm:h-7"
+          className="h-6 w-auto shrink-0 sm:h-9"
         />
-        <span className="marquee-font text-[6px] leading-tight text-red-950/90 sm:text-[7px]">
-          LA BUTACA
-          <br />
-          <span className="text-red-800/80">SECRETA</span>
-        </span>
       </div>
 
       {/* Titular + sello */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1 pr-1.5 sm:gap-1 sm:py-1.5 sm:pr-2">
         <span
-          className="marquee-font text-[10px] leading-tight text-[#5c1a1a] sm:text-[13px]"
+          className="marquee-font mt-2.5 text-[13px] leading-tight text-[#5c1a1a] sm:mt-3.5 sm:text-[17px]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
         >
-          Resumen Anual 2026
+          Resumen Anual
         </span>
 
         <div className="flex w-full items-center justify-between gap-1">
