@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Dancing_Script, Geist, Manrope } from "next/font/google";
+import { Bebas_Neue, Geist, Manrope, Yellowtail } from "next/font/google";
 
 import Analytics from "@/components/layout/Analytics";
 import Footer from "@/components/layout/Footer";
@@ -37,13 +37,16 @@ const bebasNeue = Bebas_Neue({
 });
 
 // Script navideña, solo para la cinta de "Mi Resumen Anual" en
-// temporada (WrappedRibbon.tsx) — look de letrero/tarjeta navideña,
-// nada que ver con la marquesina de cine de arriba. Peso 700: a los
-// tamaños pequeños de la cinta, el 400 se ve demasiado fino y se
-// pierde el trazo.
-const dancingScript = Dancing_Script({
+// temporada (WrappedRibbon.tsx) — look de tarjeta de felicitación
+// navideña escrita a mano, nada que ver con la marquesina de cine de
+// arriba. Yellowtail es una caligrafía de pincel con trazos gruesos y
+// mucho contraste grueso/fino (a diferencia de Dancing Script, que a
+// petición del usuario resultó "feísimo": demasiado fino, sin
+// personalidad navideña) — solo tiene un peso ("400", el único que
+// ofrece Google Fonts para esta familia).
+const yellowtail = Yellowtail({
   variable: "--font-festive",
-  weight: "700",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -133,7 +136,7 @@ export default function RootLayout({
         ${geistSans.variable}
         ${manrope.variable}
         ${bebasNeue.variable}
-        ${dancingScript.variable}
+        ${yellowtail.variable}
         h-full
         antialiased
       `}

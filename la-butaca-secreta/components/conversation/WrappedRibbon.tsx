@@ -66,19 +66,30 @@ export default function WrappedRibbon() {
         blanco+contorno para "TU RESUMEN" y dorado para "ANUAL 2026",
         pero seguía sin verse como un cartel de verdad.
 
-        Ahora es rojo/granate con filo dorado (ring-amber), como un
-        cartel de cine — a juego con el sillón rojo del logo — y "Tu
-        Resumen" lleva relleno degradado dorado (bg-clip-text,
-        text-transparent) con contorno granate oscuro y un resplandor
-        cálido además de la sombra, como letras de neón/foil de título
-        de peli. "Anual 2026" se queda en crema, de subtítulo, sin
-        resplandor, para no competir con el titular.
+        El primer intento (rojo/granate + relleno dorado + Dancing
+        Script) se descartó por "feísimo": la fuente demasiado fina
+        sin personalidad navideña, y el look general más "cartel de
+        cine" que "tarjeta de Navidad". A petición explícita: tira
+        roja (roja de verdad, no granate oscuro) con letra BLANCA y
+        destellos dorados, fuente de caligrafía tipo handscript con
+        trazo grueso (ver referencia que mandó el usuario: una script
+        de pincel con mucho contraste grueso/fino, no una script fina
+        y elegante).
 
-        Fuente script navideña (festive-font, Dancing Script — ver
+        "Tu Resumen" en blanco con un contorno oscuro fino (para que
+        no se funda con el rojo de fondo) y un resplandor dorado
+        (destellos de luz); "Anual 2026" igual pero sin el resplandor,
+        de subtítulo. Los destellos dorados/blancos del propio fondo
+        de la cinta son un overlay aparte (el <span aria-hidden> de
+        abajo) con varios radial-gradient puntuales a modo de
+        purpurina/luces — no afecta al tamaño del enlace porque es
+        position:absolute (fuera del flujo), así que no hace falta
+        rehacer la comprobación de recorte por este motivo.
+
+        Fuente script navideña (festive-font, Yellowtail — ver
         app/layout.tsx), no la marquesina de cine (marquee-font) del
-        resto de la app: look de tarjeta navideña escrita a mano, a
-        petición explícita. Con mayúscula inicial solo ("Tu Resumen",
-        no "TU RESUMEN"): una script en VERSALITAS pierde los enlaces
+        resto de la app. Con mayúscula inicial solo ("Tu Resumen", no
+        "TU RESUMEN"): una script en VERSALITAS pierde los enlaces
         entre letras y se vuelve menos legible (ver nota en
         app/globals.css). Sin letter-spacing ampliado tampoco, por el
         mismo motivo: una script necesita que las letras se toquen.
@@ -99,7 +110,7 @@ export default function WrappedRibbon() {
           items-center
           gap-[1px]
           whitespace-nowrap
-          bg-gradient-to-br from-red-500 via-red-700 to-red-950
+          bg-gradient-to-br from-red-600 via-red-700 to-red-900
           py-[5px]
           text-center
           leading-none
@@ -125,27 +136,35 @@ export default function WrappedRibbon() {
         "
       >
         <span
-          className="
-            bg-gradient-to-b from-yellow-100 via-amber-300 to-amber-600
-            bg-clip-text
-            text-[22px]
-            text-transparent
-            sm:text-[36px]
-            md:text-[42px]
-          "
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
           style={{
-            WebkitTextStroke: "0.6px #450a0a",
+            background: [
+              "radial-gradient(circle at 18% 18%, rgba(255,255,255,0.95) 0%, transparent 1.6%)",
+              "radial-gradient(circle at 48% 10%, rgba(255,222,140,0.9) 0%, transparent 1.3%)",
+              "radial-gradient(circle at 78% 28%, rgba(255,255,255,0.85) 0%, transparent 1.4%)",
+              "radial-gradient(circle at 32% 48%, rgba(255,222,140,0.85) 0%, transparent 1.2%)",
+              "radial-gradient(circle at 85% 62%, rgba(255,255,255,0.8) 0%, transparent 1.3%)",
+              "radial-gradient(circle at 15% 78%, rgba(255,222,140,0.8) 0%, transparent 1.2%)",
+              "radial-gradient(circle at 60% 85%, rgba(255,255,255,0.75) 0%, transparent 1.3%)",
+            ].join(", "),
+          }}
+        />
+        <span
+          className="relative z-10 text-[22px] text-white sm:text-[36px] md:text-[42px]"
+          style={{
+            WebkitTextStroke: "0.5px #7f1d1d",
             textShadow:
-              "0 1px 0 rgba(0,0,0,0.4), 0 3px 6px rgba(0,0,0,0.55), 0 0 10px rgba(255,200,120,0.45)",
+              "0 1px 2px rgba(0,0,0,0.5), 0 0 10px rgba(255,215,130,0.65), 0 0 18px rgba(255,235,180,0.4)",
           }}
         >
           Tu Resumen
         </span>
         <span
-          className="text-[13px] text-amber-50 sm:text-[21px] md:text-[24px]"
+          className="relative z-10 text-[13px] text-amber-50 sm:text-[21px] md:text-[24px]"
           style={{
-            WebkitTextStroke: "0.4px #450a0a",
-            textShadow: "0 1px 3px rgba(0,0,0,0.55)",
+            WebkitTextStroke: "0.35px #7f1d1d",
+            textShadow: "0 1px 3px rgba(0,0,0,0.5)",
           }}
         >
           Anual 2026
