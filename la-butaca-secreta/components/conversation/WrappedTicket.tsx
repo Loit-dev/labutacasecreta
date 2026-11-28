@@ -89,7 +89,7 @@ export default function WrappedTicket() {
         top-2
         z-40
         flex
-        w-[140px]
+        w-[162px]
         rotate-6
         items-center
         gap-1
@@ -108,7 +108,7 @@ export default function WrappedTicket() {
         focus-visible:outline-white
         sm:right-6
         sm:top-4
-        sm:w-[165px]
+        sm:w-[190px]
       "
       style={{
         ...notchedCorners,
@@ -151,10 +151,11 @@ export default function WrappedTicket() {
           src="/butaca-icon.png"
           alt=""
           aria-hidden="true"
-          className="h-4 w-auto shrink-0"
+          className="h-7 w-auto shrink-0"
         />
-        <span className="marquee-font text-[6px] leading-tight text-red-950/90">
-          LA BUTACA{" "}
+        <span className="marquee-font text-[7px] leading-tight text-red-950/90">
+          LA BUTACA
+          <br />
           <span className="text-red-800/80">SECRETA</span>
         </span>
       </div>
@@ -169,7 +170,7 @@ export default function WrappedTicket() {
         </span>
 
         <div className="flex w-full items-center justify-between gap-1">
-          <span className="whitespace-nowrap text-[5px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
+          <span className="whitespace-nowrap text-[7px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
             Edición limitada
           </span>
 
