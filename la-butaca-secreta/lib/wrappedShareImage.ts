@@ -186,17 +186,36 @@ function glassCard(
   ctx.stroke();
 }
 
+/**
+ * Dibuja la imagen completa y devuelve el alto de contenido real que
+ * ha ocupado (borde inferior del pie + margen). Con el Resumen de la
+ * comunidad, que añade secciones que el Resumen personal no lleva
+ * (gráfico de montañas, actor/director repetidos…), el contenido ya
+ * no cabe siempre en el alto fijo de Stories (1080×1920): "la imagen
+ * se ve cortada por abajo", a petición explícita. En vez de alargar
+ * SHARE_HEIGHT (constante compartida con otros 5 generadores de
+ * imagen que si caben en 1920 y no deben cambiar), createWrappedShareImage
+ * hace una pasada de "medición" con esta misma función para saber
+ * cuánto alto hace falta, y luego la llama otra vez sobre un lienzo ya
+ * del alto correcto — ver más abajo.
+ */
 export function drawWrappedShareImage(
   ctx: CanvasRenderingContext2D,
-  options: WrappedShareOptions
-) {
+  options: WrappedShareOptions,
+  // Alto real del lienzo donde se está dibujando (puede ser mayor que
+  // SHARE_HEIGHT, ver arriba): solo se usa para pasárselo a
+  // drawBackdrop y que el fondo cubra todo el lienzo, no para ningún
+  // cálculo de posición del contenido (esos son todos de arriba a
+  // abajo, independientes del alto total).
+  canvasHeight: number = SHARE_HEIGHT
+): number {
   const font =
     options.fontFamily ||
     "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 
   const W = SHARE_WIDTH;
 
-  drawBackdrop(ctx, options);
+  drawBackdrop(ctx, options, canvasHeight);
 
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
@@ -538,12 +557,28 @@ export function drawWrappedShareImage(
     ctx.lineJoin = "round";
     ctx.stroke();
 
-    // Solo se etiqueta el género más visto (el primero, ya vienen
-    // ordenados de más a menos): con 10-20 géneros los puntos quedan
-    // muy juntos y más de una etiqueta se solaparía (mismo motivo que
-    // en GenreMountainChart, en vivo).
+    // "No se ven vien los generos en el grafico... deberia aparecer
+    // mas": top 3 por nº de visionados, cada uno en su propia fila, a
+    // una altura FIJA desde arriba del gráfico (no relativa a la
+    // propia curva) — con cuentas parecidas los puntos del top 3 ya
+    // salen a alturas muy próximas entre sí, así que restarle un hueco
+    // fijo a cada punto (en vez de fijar la fila desde arriba) también
+    // podía acabar solapando. Fijas desde arriba, las 3 quedan siempre
+    // en su propia línea, estén los puntos donde estén.
+    const topRanked = genreMountain
+      .map((_, i) => i)
+      .sort((a, b) => genreMountain[b].count - genreMountain[a].count)
+      .slice(0, 3);
+    const topLabeled = new Set(topRanked);
+
+    const labelRows = new Map<number, number>();
+
+    topRanked.forEach((i, rank) => {
+      labelRows.set(i, mountainTop + 20 + rank * 30);
+    });
+
     points.forEach((p, i) => {
-      const isTop = i === 0;
+      const isTop = topLabeled.has(i);
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, isTop ? 9 : 5, 0, Math.PI * 2);
@@ -551,10 +586,26 @@ export function drawWrappedShareImage(
       ctx.fill();
     });
 
-    ctx.textAlign = "left";
     ctx.fillStyle = "#fde68a";
     ctx.font = `800 26px ${font}`;
-    ctx.fillText(genreMountain[0].name, points[0].x + 16, points[0].y + 8);
+
+    points.forEach((p, i) => {
+      const row = labelRows.get(i);
+
+      if (row === undefined) return;
+
+      const isFirst = i === 0;
+      const isLast = i === points.length - 1;
+
+      ctx.textAlign = isFirst ? "left" : isLast ? "right" : "center";
+      ctx.fillText(
+        genreMountain[i].name,
+        p.x + (isFirst ? 16 : isLast ? -16 : 0),
+        row
+      );
+    });
+
+    ctx.textAlign = "center";
 
     chartBottom = mountainTop + mountainH + 20;
   }
@@ -926,6 +977,11 @@ export function drawWrappedShareImage(
   ctx.fillStyle = "#d4d4d8";
   ctx.font = `500 28px ${font}`;
   ctx.fillText("¿No sabes qué ver? Te recomiendo solo tres.", W / 2, footY + 100);
+
+  // Borde inferior real del contenido (+ margen), para que
+  // createWrappedShareImage sepa si el lienzo fijo de 1920 se queda
+  // corto y hay que alargarlo.
+  return footY + 100 + 40;
 }
 
 /** Crea la imagen de cierre del Resumen Anual y la devuelve lista para compartir o descargar. */
@@ -953,10 +1009,31 @@ export async function createWrappedShareImage(
     // Sin la tipografía de la web se usa una del sistema
   }
 
+  const fullOptions = { ...options, posters, logo, backdrops, personPhotos };
+
+  // Pasada de "medición": el cálculo de posiciones es siempre de
+  // arriba a abajo y no depende del alto real del lienzo, así que
+  // basta con dibujar una vez en un lienzo desechable (su contenido no
+  // se usa para nada) para saber cuánto alto hace falta de verdad —
+  // ver la nota en drawWrappedShareImage.
+  const probeCanvas = document.createElement("canvas");
+
+  probeCanvas.width = SHARE_WIDTH;
+  probeCanvas.height = SHARE_HEIGHT;
+
+  const probeCtx = probeCanvas.getContext("2d");
+
+  if (!probeCtx) {
+    throw new Error("Tu navegador no puede crear la imagen.");
+  }
+
+  const neededHeight = drawWrappedShareImage(probeCtx, fullOptions, SHARE_HEIGHT);
+  const canvasHeight = Math.max(SHARE_HEIGHT, Math.ceil(neededHeight));
+
   const canvas = document.createElement("canvas");
 
   canvas.width = SHARE_WIDTH;
-  canvas.height = SHARE_HEIGHT;
+  canvas.height = canvasHeight;
 
   const ctx = canvas.getContext("2d");
 
@@ -964,7 +1041,7 @@ export async function createWrappedShareImage(
     throw new Error("Tu navegador no puede crear la imagen.");
   }
 
-  drawWrappedShareImage(ctx, { ...options, posters, logo, backdrops, personPhotos });
+  drawWrappedShareImage(ctx, fullOptions, canvasHeight);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

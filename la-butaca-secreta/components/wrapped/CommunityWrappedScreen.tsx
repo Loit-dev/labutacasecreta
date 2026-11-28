@@ -134,14 +134,18 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
 
   const areaPath = `${linePath} L ${points[points.length - 1].x} ${H} L ${points[0].x} ${H} Z`;
 
-  // Picos a etiquetar: el top 3 por nº de visionados, de izquierda a
-  // derecha. Como ya vienen ordenados de más a menos, el top 3 suele
-  // ser los 3 primeros puntos, muy juntos entre sí ("no se ven bien
-  // los géneros", a petición explícita: antes se amontonaban) — así
-  // que cada etiqueta se intenta a una altura distinta (escalonada) y,
-  // si aun así queda a menos de 56px en horizontal de la anterior
-  // etiqueta YA puesta, se descarta esa (el punto de color se queda,
-  // solo se omite el texto) en vez de solaparse.
+  // Picos a etiquetar: el top 3 por nº de visionados. Como ya vienen
+  // ordenados de más a menos, el top 3 suele ser los 3 primeros
+  // puntos, muy juntos entre sí tanto en horizontal como en vertical
+  // (cuentas parecidas → alturas parecidas) — ni separarlos por
+  // distancia en X (dejaba solo 1, lo contrario de lo pedido: "deberia
+  // aparecer mas") ni restar un huequito fijo a la propia altura de
+  // cada punto (con alturas ya muy próximas, el resultado también
+  // queda casi pegado) evitaba que se solaparan. En vez de eso, cada
+  // una de las 3 va en SU PROPIA fila a una altura fija desde arriba
+  // del gráfico (no relativa a la curva): quedan apiladas como una
+  // pequeña leyenda, nunca una encima de otra, estén los puntos donde
+  // estén.
   const topRanked = [...genres]
     .map((g, i) => ({ g, i }))
     .sort((a, b) => b.g.count - a.g.count)
@@ -149,17 +153,11 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
     .map(({ i }) => i);
   const topLabeled = new Set(topRanked);
 
-  const labelOffsets = new Map<number, number>();
-  let lastLabelX = -Infinity;
+  const labelRows = new Map<number, number>();
 
-  [...topRanked]
-    .sort((a, b) => points[a].x - points[b].x)
-    .forEach((i, rank) => {
-      if (points[i].x - lastLabelX < 56) return;
-
-      labelOffsets.set(i, 10 + (rank % 2) * 13);
-      lastLabelX = points[i].x;
-    });
+  topRanked.forEach((i, rank) => {
+    labelRows.set(i, 10 + rank * 11);
+  });
 
   return (
     <div>
@@ -193,15 +191,15 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
           />
         ))}
         {points.map((p, i) => {
-          const offset = labelOffsets.get(i);
+          const row = labelRows.get(i);
 
-          if (offset === undefined) return null;
+          if (row === undefined) return null;
 
           return (
             <text
               key={`label-${genres[i].name}`}
               x={p.x}
-              y={Math.max(10, p.y - offset)}
+              y={row}
               textAnchor={i === 0 ? "start" : i === genres.length - 1 ? "end" : "middle"}
               fontSize={9}
               fontWeight={700}

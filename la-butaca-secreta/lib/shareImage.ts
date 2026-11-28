@@ -145,10 +145,16 @@ export function wrapLines(
 // el mismo fondo cinematográfico sin duplicar el degradado/viñeteado.
 export function drawBackdrop(
   ctx: CanvasRenderingContext2D,
-  options: Pick<Options, "backdrops">
+  options: Pick<Options, "backdrops">,
+  // Alto real del lienzo, si es distinto de SHARE_HEIGHT (p. ej. el
+  // Resumen de la comunidad, que a veces necesita más alto que el
+  // formato de Stories estándar porque lleva más secciones que el
+  // resto de imágenes — lib/wrappedShareImage.ts). Con el valor por
+  // defecto no cambia nada para el resto de generadores de imagen.
+  height: number = SHARE_HEIGHT
 ) {
   const W = SHARE_WIDTH;
-  const H = SHARE_HEIGHT;
+  const H = height;
 
   // Base oscura con los tonos de la web
   const bg = ctx.createLinearGradient(0, 0, 0, H);
