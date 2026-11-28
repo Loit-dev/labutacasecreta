@@ -75,6 +75,19 @@ import type { CSSProperties } from "react";
  * titular vuelve a su tamaño original (10px/13px) y lleva
  * whitespace-nowrap para garantizar una sola fila cueste lo que
  * cueste (ya no depende de que quepa "de milagro").
+ *
+ * El sello "VER AHORA" quedaba demasiado pegado a la esquina
+ * inferior-derecha, donde la máscara de esquina mordida (cornerMaskImage,
+ * más abajo) le recortaba parte del círculo: más padding en la columna
+ * del titular/sello lo aleja de esa esquina.
+ *
+ * Destino del enlace: ya no manda al Resumen Anual personal
+ * (/mi-resumen) sino al Resumen de la comunidad (/resumen-comunidad,
+ * components/wrapped/CommunityWrappedScreen.tsx) — datos agregados de
+ * TODAS las cuentas juntas, no solo de quien hace clic. Ese resumen
+ * global termina con un botón "¿Has visto el tuyo?" que sí lleva a
+ * /mi-resumen, así que el personal sigue siendo alcanzable desde aquí,
+ * solo que en un paso más.
  */
 export default function WrappedTicket() {
   // Cuatro cuartos de círculo recortados en las esquinas (mordida de
@@ -104,8 +117,8 @@ export default function WrappedTicket() {
 
   return (
     <Link
-      href="/mi-resumen"
-      aria-label="Ver tu Resumen Anual 2026"
+      href="/resumen-comunidad"
+      aria-label="Ver el Resumen Anual de toda la comunidad"
       className="
         group
         absolute
