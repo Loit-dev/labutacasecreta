@@ -32,6 +32,17 @@ export default function WrappedRibbon() {
         md:w-[320px]
       "
     >
+      {/* Listón dorado pegado al borde REAL superior de la máscara
+          (ver nota más abajo sobre "esquinas a 45 con los bordes"). */}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 z-30 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-amber-300/40 sm:h-[3px] md:h-[3px]"
+      />
+      {/* Listón dorado pegado al borde REAL derecho de la máscara. */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 right-0 z-30 w-[2px] bg-gradient-to-b from-transparent via-amber-300/80 to-amber-300/40 sm:w-[3px] md:w-[3px]"
+      />
       {/*
         Números afinados a mano (ver scratchpad de la sesión), para que
         los DOS extremos de la cinta se corten limpios por un borde
@@ -93,6 +104,30 @@ export default function WrappedRibbon() {
         entre letras y se vuelve menos legible (ver nota en
         app/globals.css). Sin letter-spacing ampliado tampoco, por el
         mismo motivo: una script necesita que las letras se toquen.
+
+        Siguiente ronda ("mejoor, mas volumen mas dorado mas
+        personalidad y las esquinas a 45 con los bordes"):
+        - Volumen: shadow en capas (un "canto" oscuro pegado al borde
+          inferior de la cinta, para dar sensación de grosor/relieve,
+          más un resplandor amplio por debajo para profundidad) en vez
+          de una sola sombra plana.
+        - Más dorado: ring más grueso y más opaco, y dos listones
+          dorados finos pegados a los bordes REALES de la máscara
+          (arriba y a la derecha — ver más abajo), más brillo en el
+          resplandor del texto.
+        - Personalidad: una franja de brillo satinado diagonal en el
+          overlay de destellos, para que la cinta no se vea plana sino
+          con textura de tela/cinta de verdad.
+        - "Las esquinas a 45 con los bordes": dos listones dorados
+          (los <span aria-hidden> con top-0/right-0 de abajo) pegados
+          exactamente a los dos bordes REALES de la máscara, para que
+          el filo dorado de la cinta (que va a 45°) parezca continuar
+          por el borde recto de la propia tarjeta, como un marco en
+          inglete — en vez de cortarse de golpe donde la máscara
+          recorta la cinta. Son position:absolute dentro de la propia
+          máscara (no dentro del <Link>), así que no tocan el tamaño
+          ni la posición de la cinta y no hace falta repetir la
+          comprobación de recorte.
       */}
       <Link
         href="/mi-resumen"
@@ -114,10 +149,10 @@ export default function WrappedRibbon() {
           py-[5px]
           text-center
           leading-none
-          shadow-[0_3px_14px_rgba(0,0,0,0.6)]
-          ring-[1.5px]
+          shadow-[0_2px_0_rgba(69,10,10,0.9),0_1px_0_rgba(255,255,255,0.2)_inset,0_8px_20px_rgba(0,0,0,0.65)]
+          ring-[2.5px]
           ring-inset
-          ring-amber-300/70
+          ring-amber-300/90
           transition-transform
           hover:scale-105
           focus-visible:outline-2
@@ -140,6 +175,7 @@ export default function WrappedRibbon() {
           className="pointer-events-none absolute inset-0"
           style={{
             background: [
+              "linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.22) 47%, rgba(255,235,180,0.16) 51%, transparent 60%)",
               "radial-gradient(circle at 18% 18%, rgba(255,255,255,0.95) 0%, transparent 1.6%)",
               "radial-gradient(circle at 48% 10%, rgba(255,222,140,0.9) 0%, transparent 1.3%)",
               "radial-gradient(circle at 78% 28%, rgba(255,255,255,0.85) 0%, transparent 1.4%)",
@@ -155,7 +191,7 @@ export default function WrappedRibbon() {
           style={{
             WebkitTextStroke: "0.5px #7f1d1d",
             textShadow:
-              "0 1px 2px rgba(0,0,0,0.5), 0 0 10px rgba(255,215,130,0.65), 0 0 18px rgba(255,235,180,0.4)",
+              "0 1px 2px rgba(0,0,0,0.5), 0 0 8px rgba(255,215,130,0.85), 0 0 16px rgba(255,200,90,0.6), 0 0 26px rgba(255,235,180,0.45)",
           }}
         >
           Tu Resumen
@@ -164,7 +200,8 @@ export default function WrappedRibbon() {
           className="relative z-10 text-[13px] text-amber-50 sm:text-[21px] md:text-[24px]"
           style={{
             WebkitTextStroke: "0.35px #7f1d1d",
-            textShadow: "0 1px 3px rgba(0,0,0,0.5)",
+            textShadow:
+              "0 1px 3px rgba(0,0,0,0.5), 0 0 10px rgba(255,210,120,0.4)",
           }}
         >
           Anual 2026
