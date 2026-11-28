@@ -68,6 +68,13 @@ import type { CSSProperties } from "react";
  * número de serie. Inclinación: rotate-12 → a petición explícita
  * ("inclínalo 3 veces más de lo que lo has hecho") se multiplica por
  * 3 el ángulo ya alcanzado: rotate-[36deg].
+ *
+ * El agrandado del titular (10/13px → 13/17px) hizo que "Resumen
+ * Anual" se partiera en dos líneas en el ancho fijo de la tarjeta: no
+ * se quería ese cambio de tamaño ni el salto de línea, así que el
+ * titular vuelve a su tamaño original (10px/13px) y lleva
+ * whitespace-nowrap para garantizar una sola fila cueste lo que
+ * cueste (ya no depende de que quepa "de milagro").
  */
 export default function WrappedTicket() {
   // Cuatro cuartos de círculo recortados en las esquinas (mordida de
@@ -182,7 +189,7 @@ export default function WrappedTicket() {
       {/* Titular + sello */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1 pr-1.5 sm:gap-1 sm:py-1.5 sm:pr-2">
         <span
-          className="marquee-font mt-2.5 text-[13px] leading-tight text-[#5c1a1a] sm:mt-3.5 sm:text-[17px]"
+          className="marquee-font mt-2.5 whitespace-nowrap text-[10px] leading-tight text-[#5c1a1a] sm:mt-3.5 sm:text-[13px]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
         >
           Resumen Anual
