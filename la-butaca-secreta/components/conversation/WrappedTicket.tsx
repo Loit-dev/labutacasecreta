@@ -32,6 +32,14 @@ import type { CSSProperties } from "react";
  * - Ancho fijo pequeño en vez de 1/3 relativo (ya no tiene sentido
  *   repartir el ancho de la fila si está superpuesta).
  *
+ * Siguiente ronda ("la has inclinado en la dirección contraria y aún
+ * lo reduciría otro 1/3"): rotate-6 en vez de -rotate-6 (gira al
+ * lado contrario), y ancho ~2/3 del anterior (de 210/250px a
+ * 140/165px). Al bajar tanto de tamaño, el número de serie y el
+ * "Edición limitada" dejaban de leerse bien y sobraban: se quitan, y
+ * el sello pasa a ir debajo del titular (ya no hay sitio a su lado)
+ * en vez de en la misma fila.
+ *
  * Usa el logo real de la app (icono + "LA BUTACA SECRETA", mismo
  * icono que TopBar.tsx) en tinta oscura (fondo claro aquí, no la
  * portada oscura). Sin "Wrapped" en el texto (nombre interno en
@@ -45,10 +53,10 @@ export default function WrappedTicket() {
   // su propia esquina, sin que las otras tres rellenen el hueco (con
   // el modo por defecto, "add", el hueco se taparía otra vez).
   const cornerMaskImage = [
-    "radial-gradient(circle 7px at 0 0, transparent 7px, black 7.5px)",
-    "radial-gradient(circle 7px at 100% 0, transparent 7px, black 7.5px)",
-    "radial-gradient(circle 7px at 0 100%, transparent 7px, black 7.5px)",
-    "radial-gradient(circle 7px at 100% 100%, transparent 7px, black 7.5px)",
+    "radial-gradient(circle 5px at 0 0, transparent 5px, black 5.5px)",
+    "radial-gradient(circle 5px at 100% 0, transparent 5px, black 5.5px)",
+    "radial-gradient(circle 5px at 0 100%, transparent 5px, black 5.5px)",
+    "radial-gradient(circle 5px at 100% 100%, transparent 5px, black 5.5px)",
   ].join(", ");
 
   const notchedCorners: CSSProperties = {
@@ -75,10 +83,10 @@ export default function WrappedTicket() {
         top-2
         z-40
         flex
-        w-[210px]
-        -rotate-6
+        w-[140px]
+        rotate-6
         items-center
-        gap-2
+        gap-1
         border
         border-red-900/40
         text-left
@@ -94,7 +102,7 @@ export default function WrappedTicket() {
         focus-visible:outline-white
         sm:right-6
         sm:top-4
-        sm:w-[250px]
+        sm:w-[165px]
       "
       style={{
         ...notchedCorners,
@@ -107,15 +115,6 @@ export default function WrappedTicket() {
         ].join(", "),
       }}
     >
-      {/* Número de serie, esquina superior derecha, como el
-          numerito impreso de una entrada real. */}
-      <span
-        aria-hidden="true"
-        className="absolute right-2 top-1 font-mono text-[8px] tracking-wider text-red-900/45"
-      >
-        Nº 002026
-      </span>
-
       {/* Logo, separado del resto por una línea de "ojales" (puntos),
           como el troquelado de una entrada. */}
       <div
@@ -128,65 +127,60 @@ export default function WrappedTicket() {
           border-r
           border-dotted
           border-red-900/30
-          py-2.5
-          pl-2.5
-          pr-2.5
+          py-1.5
+          pl-1.5
+          pr-1.5
         "
       >
         <img
           src="/butaca-icon.png"
           alt=""
           aria-hidden="true"
-          className="h-6 w-auto shrink-0"
+          className="h-4 w-auto shrink-0"
         />
-        <span className="marquee-font text-[9px] leading-tight text-red-950/90">
+        <span className="marquee-font text-[6px] leading-tight text-red-950/90">
           LA BUTACA{" "}
           <span className="text-red-800/80">SECRETA</span>
         </span>
       </div>
 
-      {/* Titular + validez + sello */}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-2.5 pr-3">
+      {/* Titular + sello */}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 py-1.5 pr-2">
         <span
-          className="marquee-font text-[12px] leading-tight text-[#5c1a1a]"
+          className="marquee-font text-[9px] leading-tight text-[#5c1a1a]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
         >
           Resumen Anual 2026
         </span>
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[9px] uppercase tracking-[0.1em] text-amber-900/60">
-            Edición limitada
-          </span>
-
-          {/* Sello de tinta, como el que se estampa en una entrada. */}
-          <span
-            aria-hidden="true"
-            className="
-              marquee-font
-              flex
-              shrink-0
-              rotate-[-8deg]
-              items-center
-              justify-center
-              rounded-full
-              border-2
-              border-double
-              border-red-800/70
-              px-1.5
-              py-0.5
-              text-[7px]
-              leading-none
-              text-red-800/80
-              transition-transform
-              group-hover:rotate-0
-            "
-          >
-            VER
-            <br />
-            AHORA
-          </span>
-        </div>
+        {/* Sello de tinta, como el que se estampa en una entrada. */}
+        <span
+          aria-hidden="true"
+          className="
+            marquee-font
+            flex
+            shrink-0
+            rotate-[-8deg]
+            items-center
+            justify-center
+            self-end
+            rounded-full
+            border
+            border-double
+            border-red-800/70
+            px-1
+            py-0.5
+            text-[5px]
+            leading-none
+            text-red-800/80
+            transition-transform
+            group-hover:rotate-0
+          "
+        >
+          VER
+          <br />
+          AHORA
+        </span>
       </div>
     </Link>
   );
