@@ -6,24 +6,31 @@ import Link from "next/link";
  * Tarjeta-entrada de cine anunciando el Resumen Anual mientras dure
  * la temporada (diciembre). Sustituye a la cinta diagonal de esquina
  * (WrappedRibbon.tsx, retirada por no convencer tras varias rondas de
- * rediseño) por un formato distinto: una "entrada" de cartulina clara
- * con borde discontinuo rojo, como una pegatina/ticket navideño — a
- * petición explícita, a partir de una referencia visual que mandó el
- * usuario (tarjetas tipo "2026 Wrapped" con fondo crema, borde
- * punteado, gorro de Papá Noel, estrellas doradas y botón rojo de
- * CTA).
+ * rediseño).
+ *
+ * Primera versión de esta tarjeta: fondo crema brillante, borde
+ * discontinuo rojo grueso, muy grande — se pidió "más pequeño, y que
+ * parezca una entrada de cine antigua". Ahora:
+ * - Más pequeña (iconos, tipografía y relleno reducidos).
+ * - Papel "envejecido" (kraft/sepia con manchas sutiles tipo
+ *   foxing, en vez de crema brillante uniforme) y tinta oscura en vez
+ *   de rojo saturado para el titular (como una entrada impresa,
+ *   descolorida por el tiempo, no un cartel nuevo).
+ * - Borde fino doble (como el filo de una entrada real) en vez del
+ *   borde discontinuo grueso.
+ * - "Ojales" (puntos) en la línea de separación en vez de un simple
+ *   guión discontinuo, como los agujeritos de una entrada perforada.
+ * - Número de serie y texto pequeño de "validez", típicos de una
+ *   entrada de verdad.
+ * - El CTA ahora es un sello de tinta (óvalo rojo girado, con doble
+ *   anillo), no un botón moderno — como el sello que se estampa en
+ *   una entrada al usarla.
  *
  * Usa el logo real de la app (icono + "LA BUTACA SECRETA", mismo
- * icono que TopBar.tsx) en vez del clapperboard/logo genérico de la
- * referencia — en colores oscuros (en vez de blanco) porque aquí el
- * fondo es claro, no la portada oscura.
- *
- * Sin "Wrapped" en el texto (nombre interno en inglés que no se usa
- * en ningún otro sitio de la app: ver nota en WrappedRibbon.tsx) — el
- * titular dice "Tu Resumen Anual 2026", como en el resto de la app.
- *
- * Gira un poco (-rotate-1) y endereza al pasar el ratón (hover), como
- * una pegatina pegada de verdad, igual que en la referencia.
+ * icono que TopBar.tsx) en tinta oscura (fondo claro aquí, no la
+ * portada oscura). Sin "Wrapped" en el texto (nombre interno en
+ * inglés que no se usa en ningún otro sitio de la app: ver nota en
+ * WrappedRibbon.tsx) — el titular dice "Tu Resumen Anual 2026".
  */
 export default function WrappedTicket() {
   return (
@@ -33,24 +40,20 @@ export default function WrappedTicket() {
       className="
         group
         relative
-        mb-5
+        mb-4
         flex
         -rotate-1
         flex-col
-        gap-3
+        gap-2
         overflow-hidden
-        rounded-2xl
-        border-[3px]
-        border-dashed
-        border-red-700/60
-        bg-gradient-to-br
-        from-amber-50
-        via-orange-50
-        to-amber-100
-        px-4
-        py-4
+        rounded-md
+        border
+        border-red-900/40
         text-left
-        shadow-[0_10px_26px_rgba(0,0,0,0.45)]
+        shadow-[0_6px_16px_rgba(0,0,0,0.4)]
+        ring-1
+        ring-inset
+        ring-amber-900/15
         transition-transform
         hover:rotate-0
         hover:scale-[1.01]
@@ -59,92 +62,105 @@ export default function WrappedTicket() {
         focus-visible:outline-white
         sm:flex-row
         sm:items-center
-        sm:gap-5
-        sm:px-6
-        sm:py-5
+        sm:gap-4
       "
+      style={{
+        background: [
+          "radial-gradient(circle at 8% 15%, rgba(120,72,24,0.1) 0%, transparent 6%)",
+          "radial-gradient(circle at 85% 80%, rgba(120,72,24,0.12) 0%, transparent 8%)",
+          "radial-gradient(circle at 60% 10%, rgba(120,72,24,0.08) 0%, transparent 10%)",
+          "radial-gradient(circle at 25% 90%, rgba(120,72,24,0.1) 0%, transparent 7%)",
+          "linear-gradient(135deg, #f1e3bf 0%, #e8d6a8 55%, #ddc591 100%)",
+        ].join(", "),
+      }}
     >
-      {/* Logo + nombre: mismo icono que TopBar.tsx, en colores
-          oscuros (fondo claro aquí, no la portada oscura). Separado
-          del resto por un borde punteado, como el troquelado de una
-          entrada de cine de verdad. */}
+      {/* Número de serie, esquina superior derecha, como el
+          numerito impreso de una entrada real. */}
+      <span
+        aria-hidden="true"
+        className="absolute right-2 top-1.5 font-mono text-[9px] tracking-wider text-red-900/45"
+      >
+        Nº 002026
+      </span>
+
+      {/* Logo + nombre, separados del resto por una línea de
+          "ojales" (puntos), como el troquelado de una entrada. */}
       <div
         className="
           flex
           shrink-0
           items-center
-          gap-2
-          border-b-[3px]
-          border-dashed
-          border-red-700/35
-          pb-3
+          gap-1.5
+          border-b
+          border-dotted
+          border-red-900/30
+          px-3
+          pb-2
+          pt-3
           sm:flex-col
           sm:items-start
-          sm:gap-1
+          sm:gap-0.5
           sm:border-b-0
-          sm:border-r-[3px]
-          sm:pb-0
-          sm:pr-5
+          sm:border-r
+          sm:py-3
+          sm:pr-4
         "
       >
         <img
           src="/butaca-icon.png"
           alt=""
           aria-hidden="true"
-          className="h-9 w-auto shrink-0 sm:h-10"
+          className="h-6 w-auto shrink-0 sm:h-7"
         />
-        <span className="marquee-font text-sm leading-tight text-red-950 sm:text-base">
+        <span className="marquee-font text-[11px] leading-tight text-red-950/90 sm:text-xs">
           LA BUTACA{" "}
-          <span className="bg-gradient-to-r from-amber-500 via-red-600 to-red-800 bg-clip-text text-transparent">
-            SECRETA
-          </span>
+          <span className="text-red-800/80">SECRETA</span>
         </span>
       </div>
 
-      {/* Titular + CTA */}
-      <div className="flex flex-1 flex-col items-start gap-1">
+      {/* Titular + validez + sello */}
+      <div className="flex flex-1 items-center justify-between gap-3 px-3 pb-3 pt-1 sm:py-3 sm:pr-4">
+        <div className="flex min-w-0 flex-col items-start gap-0.5">
+          <span
+            className="marquee-font truncate text-base leading-none text-[#5c1a1a] sm:text-lg md:text-xl"
+            style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
+          >
+            Tu Resumen Anual 2026
+          </span>
+          <span className="text-[11px] uppercase tracking-[0.12em] text-amber-900/60 sm:text-xs">
+            Válida toda la temporada · asiento libre
+          </span>
+        </div>
+
+        {/* Sello de tinta, como el que se estampa en una entrada. */}
         <span
           aria-hidden="true"
-          className="tracking-[0.3em] text-amber-600 text-xs sm:text-sm"
-        >
-          ✦ ✦ ✦
-        </span>
-
-        <span
-          className="marquee-font text-xl leading-none text-red-700 sm:text-2xl md:text-3xl"
-          style={{ WebkitTextStroke: "0.5px #fde68a" }}
-        >
-          Tu Resumen Anual 2026
-        </span>
-
-        <span className="text-sm text-amber-900/80 sm:text-base">
-          🎄 Tu año en el cine, de un vistazo
-        </span>
-
-        <span
           className="
             marquee-font
-            mt-2
-            inline-flex
+            flex
             shrink-0
+            rotate-[-8deg]
             items-center
-            gap-1.5
-            self-start
+            justify-center
             rounded-full
-            bg-gradient-to-br
-            from-red-600
-            to-red-800
-            px-4
-            py-2
-            text-xs
-            text-white
-            shadow-[0_3px_10px_rgba(127,29,29,0.5)]
+            border-[2.5px]
+            border-double
+            border-red-800/70
+            px-2.5
+            py-1.5
+            text-[9px]
+            leading-none
+            text-red-800/80
             transition-transform
-            group-hover:scale-105
-            sm:text-sm
+            group-hover:rotate-0
+            sm:px-3
+            sm:py-2
+            sm:text-[10px]
           "
         >
-          Descúbrelo ahora →
+          VER
+          <br />
+          AHORA
         </span>
       </div>
     </Link>
