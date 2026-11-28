@@ -28,6 +28,7 @@ import {
 import Header from "./Header";
 import ModeSelect, { type Mode } from "./ModeSelect";
 import SoloChat from "./SoloChat";
+import WrappedTicket from "./WrappedTicket";
 import {
   CalendarIcon,
   ListsIcon,
@@ -252,6 +253,8 @@ export default function Conversation({ initialCalendar }: Props) {
             hidden={tab !== "recommender"}
           >
             <div className="relative border-b border-white/10 px-5 pt-5 pb-5 md:px-8 md:pt-8 md:pb-8">
+              <WrappedTicket />
+
               <Header />
             </div>
 
