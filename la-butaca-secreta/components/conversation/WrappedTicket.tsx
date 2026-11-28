@@ -42,11 +42,13 @@ export default function WrappedTicket() {
         relative
         mb-4
         flex
+        w-full
         -rotate-1
         flex-col
         gap-2
         overflow-hidden
         rounded-md
+        sm:w-1/3
         border
         border-red-900/40
         text-left
@@ -119,49 +121,47 @@ export default function WrappedTicket() {
       </div>
 
       {/* Titular + validez + sello */}
-      <div className="flex flex-1 items-center justify-between gap-3 px-3 pb-3 pt-1 sm:py-3 sm:pr-4">
-        <div className="flex min-w-0 flex-col items-start gap-0.5">
-          <span
-            className="marquee-font truncate text-base leading-none text-[#5c1a1a] sm:text-lg md:text-xl"
-            style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
-          >
-            Tu Resumen Anual 2026
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-3 pb-3 pt-1 sm:py-3 sm:pr-5">
+        <span
+          className="marquee-font text-sm leading-tight text-[#5c1a1a] sm:text-[12px] md:text-sm"
+          style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
+        >
+          Resumen Anual 2026
+        </span>
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] uppercase tracking-[0.1em] text-amber-900/60 sm:text-[9px]">
+            Edición limitada
           </span>
-          <span className="text-[11px] uppercase tracking-[0.12em] text-amber-900/60 sm:text-xs">
-            Válida toda la temporada · asiento libre
+
+          {/* Sello de tinta, como el que se estampa en una entrada. */}
+          <span
+            aria-hidden="true"
+            className="
+              marquee-font
+              flex
+              shrink-0
+              rotate-[-8deg]
+              items-center
+              justify-center
+              rounded-full
+              border-2
+              border-double
+              border-red-800/70
+              px-1.5
+              py-0.5
+              text-[7px]
+              leading-none
+              text-red-800/80
+              transition-transform
+              group-hover:rotate-0
+            "
+          >
+            VER
+            <br />
+            AHORA
           </span>
         </div>
-
-        {/* Sello de tinta, como el que se estampa en una entrada. */}
-        <span
-          aria-hidden="true"
-          className="
-            marquee-font
-            flex
-            shrink-0
-            rotate-[-8deg]
-            items-center
-            justify-center
-            rounded-full
-            border-[2.5px]
-            border-double
-            border-red-800/70
-            px-2.5
-            py-1.5
-            text-[9px]
-            leading-none
-            text-red-800/80
-            transition-transform
-            group-hover:rotate-0
-            sm:px-3
-            sm:py-2
-            sm:text-[10px]
-          "
-        >
-          VER
-          <br />
-          AHORA
-        </span>
       </div>
     </Link>
   );
