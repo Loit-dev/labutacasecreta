@@ -162,17 +162,15 @@ export default function WrappedTicket() {
       {/* Titular + sello */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 py-1.5 pr-2">
         <span
-          className="marquee-font text-[9px] leading-tight text-[#5c1a1a]"
+          className="marquee-font text-[13px] leading-tight text-[#5c1a1a]"
           style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
         >
           Resumen Anual 2026
         </span>
 
         <div className="flex w-full items-center justify-between gap-1">
-          <span className="text-[5px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
-            Edición
-            <br />
-            limitada
+          <span className="whitespace-nowrap text-[5px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
+            Edición limitada
           </span>
 
           {/* Sello de tinta, como el que se estampa en una entrada. */}
