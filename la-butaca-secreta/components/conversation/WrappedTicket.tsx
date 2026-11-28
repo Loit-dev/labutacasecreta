@@ -35,10 +35,16 @@ import type { CSSProperties } from "react";
  * Siguiente ronda ("la has inclinado en la dirección contraria y aún
  * lo reduciría otro 1/3"): rotate-6 en vez de -rotate-6 (gira al
  * lado contrario), y ancho ~2/3 del anterior (de 210/250px a
- * 140/165px). Al bajar tanto de tamaño, el número de serie y el
- * "Edición limitada" dejaban de leerse bien y sobraban: se quitan, y
- * el sello pasa a ir debajo del titular (ya no hay sitio a su lado)
- * en vez de en la misma fila.
+ * 140/165px). El sello pasa a ir debajo del titular (ya no hay sitio
+ * a su lado) en vez de en la misma fila.
+ *
+ * El número de serie y "Edición limitada" se quitaron en esa ronda
+ * por no caber bien, pero se pidió explícitamente no quitarlos: están
+ * de vuelta, en letra muy pequeña (son detalle decorativo, no
+ * información que haya que poder leer sin esfuerzo). Número de serie
+ * "Nº 48283" en vez de "Nº 002026" (el año en el número quedaba raro,
+ * a petición explícita se cambia por un número sin relación visible
+ * con el año).
  *
  * Usa el logo real de la app (icono + "LA BUTACA SECRETA", mismo
  * icono que TopBar.tsx) en tinta oscura (fondo claro aquí, no la
@@ -115,6 +121,15 @@ export default function WrappedTicket() {
         ].join(", "),
       }}
     >
+      {/* Número de serie, esquina superior derecha, como el
+          numerito impreso de una entrada real. */}
+      <span
+        aria-hidden="true"
+        className="absolute right-1 top-0.5 font-mono text-[5px] tracking-wider text-red-900/45"
+      >
+        Nº 48283
+      </span>
+
       {/* Logo, separado del resto por una línea de "ojales" (puntos),
           como el troquelado de una entrada. */}
       <div
@@ -153,34 +168,41 @@ export default function WrappedTicket() {
           Resumen Anual 2026
         </span>
 
-        {/* Sello de tinta, como el que se estampa en una entrada. */}
-        <span
-          aria-hidden="true"
-          className="
-            marquee-font
-            flex
-            shrink-0
-            rotate-[-8deg]
-            items-center
-            justify-center
-            self-end
-            rounded-full
-            border
-            border-double
-            border-red-800/70
-            px-1
-            py-0.5
-            text-[5px]
-            leading-none
-            text-red-800/80
-            transition-transform
-            group-hover:rotate-0
-          "
-        >
-          VER
-          <br />
-          AHORA
-        </span>
+        <div className="flex w-full items-center justify-between gap-1">
+          <span className="text-[5px] uppercase leading-tight tracking-[0.08em] text-amber-900/60">
+            Edición
+            <br />
+            limitada
+          </span>
+
+          {/* Sello de tinta, como el que se estampa en una entrada. */}
+          <span
+            aria-hidden="true"
+            className="
+              marquee-font
+              flex
+              shrink-0
+              rotate-[-8deg]
+              items-center
+              justify-center
+              rounded-full
+              border
+              border-double
+              border-red-800/70
+              px-1
+              py-0.5
+              text-[5px]
+              leading-none
+              text-red-800/80
+              transition-transform
+              group-hover:rotate-0
+            "
+          >
+            VER
+            <br />
+            AHORA
+          </span>
+        </div>
       </div>
     </Link>
   );
