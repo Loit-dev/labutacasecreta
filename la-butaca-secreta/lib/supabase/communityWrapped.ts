@@ -8,6 +8,11 @@ import {
   type HiddenGemPick,
   type TitleWithCount,
 } from "@/lib/wrappedExtras";
+import {
+  ALL_FAMILIES,
+  BETA_TESTER_KEY,
+  SEASONAL_ACHIEVEMENTS,
+} from "@/lib/achievements/catalog";
 
 // Mismas medias que lib/wrapped.ts (AVG_MOVIE_MINUTES/AVG_SERIES_HOURS):
 // ninguna fila de `watched` guarda la duración real, así que las
@@ -35,6 +40,27 @@ export type CommunityTopTitle = {
 
 export type CommunityPeakDay = { date: string; count: number };
 
+/** "Las insignias más conseguidas": un logro (de cualquier nivel) y a cuántas cuentas distintas se lo ha concedido. */
+export type CommunityTopAchievement = { name: string; userCount: number };
+
+/**
+ * achievement_key (lo único que guarda user_achievements) → nombre
+ * legible, resuelto contra el mismo catálogo que usa el resto de la
+ * web (lib/achievements/catalog.ts): familias generales/de género,
+ * las 3 estacionales y el especial "Beta tester". Si algún día se
+ * borra una clave del catálogo pero queda una fila antigua en la
+ * tabla, se muestra la propia clave en vez de romper la pantalla.
+ */
+function achievementName(key: string): string {
+  if (key === BETA_TESTER_KEY) return "Beta tester";
+
+  return (
+    ALL_FAMILIES.find((f) => f.key === key)?.name ??
+    SEASONAL_ACHIEVEMENTS.find((s) => s.key === key)?.name ??
+    key
+  );
+}
+
 export type CommunityMonthCount = {
   monthIndex: number;
   label: string;
@@ -61,6 +87,8 @@ export type CommunityWrappedStats = {
   peakDay?: CommunityPeakDay;
   topTitle?: CommunityTopTitle;
   achievementsTotalUnlocked: number;
+  /** Top 5 insignias más conseguidas, de más a menos cuentas. */
+  topAchievements: CommunityTopAchievement[];
   monthlyCounts: CommunityMonthCount[];
   longestStreak: number;
   /** Mejor valorada entre las poco vistas, igual que el Resumen personal (lib/wrappedExtras.ts, MIN_HIDDEN_GEM_RATING). */
@@ -95,6 +123,7 @@ export async function fetchCommunityWrappedStats(
       streakRes,
       ratingsRes,
       topTitlesRes,
+      topAchievementsRes,
     ] = await Promise.all([
       supabase
         .rpc("community_year_stats", { p_year: year })
@@ -125,6 +154,7 @@ export async function fetchCommunityWrappedStats(
       supabase.rpc("community_longest_streak", { p_year: year }),
       supabase.rpc("community_title_ratings", { p_year: year }),
       supabase.rpc("community_top_titles", { p_year: year, p_limit: 50 }),
+      supabase.rpc("community_top_achievements", { p_limit: 5 }),
     ]);
 
     if (totalsRes.error || !totalsRes.data) return null;
@@ -219,6 +249,15 @@ export async function fetchCommunityWrappedStats(
         : undefined,
       achievementsTotalUnlocked:
         typeof achievementsRes.data === "number" ? achievementsRes.data : 0,
+      topAchievements: (
+        (topAchievementsRes.data ?? []) as {
+          achievement_key: string;
+          user_count: number;
+        }[]
+      ).map((r) => ({
+        name: achievementName(r.achievement_key),
+        userCount: r.user_count,
+      })),
       monthlyCounts,
       longestStreak:
         typeof streakRes.data === "number" ? streakRes.data : 0,

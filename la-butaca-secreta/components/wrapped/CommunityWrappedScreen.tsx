@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
+import BackLink from "@/components/layout/BackLink";
 import { useAuth } from "@/hooks/useAuth";
 import { useWrappedCastHighlights } from "@/hooks/useWrappedCastHighlights";
 import { track } from "@/lib/analytics";
@@ -132,22 +134,38 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
 
   const areaPath = `${linePath} L ${points[points.length - 1].x} ${H} L ${points[0].x} ${H} Z`;
 
-  // Picos a etiquetar: el top 3 por nº de visionados (no por posición
-  // en el eje), para no amontonar texto si dos géneros altos quedan
-  // seguidos.
-  const topLabeled = new Set(
-    [...genres]
-      .map((g, i) => ({ g, i }))
-      .sort((a, b) => b.g.count - a.g.count)
-      .slice(0, 3)
-      .map(({ i }) => i)
-  );
+  // Picos a etiquetar: el top 3 por nº de visionados, de izquierda a
+  // derecha. Como ya vienen ordenados de más a menos, el top 3 suele
+  // ser los 3 primeros puntos, muy juntos entre sí ("no se ven bien
+  // los géneros", a petición explícita: antes se amontonaban) — así
+  // que cada etiqueta se intenta a una altura distinta (escalonada) y,
+  // si aun así queda a menos de 56px en horizontal de la anterior
+  // etiqueta YA puesta, se descarta esa (el punto de color se queda,
+  // solo se omite el texto) en vez de solaparse.
+  const topRanked = [...genres]
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => b.g.count - a.g.count)
+    .slice(0, 3)
+    .map(({ i }) => i);
+  const topLabeled = new Set(topRanked);
+
+  const labelOffsets = new Map<number, number>();
+  let lastLabelX = -Infinity;
+
+  [...topRanked]
+    .sort((a, b) => points[a].x - points[b].x)
+    .forEach((i, rank) => {
+      if (points[i].x - lastLabelX < 56) return;
+
+      labelOffsets.set(i, 10 + (rank % 2) * 13);
+      lastLabelX = points[i].x;
+    });
 
   return (
     <div>
       <svg
-        viewBox={`0 0 ${W} ${H + 20}`}
-        className="h-20 w-full"
+        viewBox={`0 0 ${W} ${H + 24}`}
+        className="h-24 w-full"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
@@ -174,12 +192,16 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
             fill={topLabeled.has(i) ? "#fbbf24" : "#93c5fd"}
           />
         ))}
-        {points.map((p, i) =>
-          topLabeled.has(i) ? (
+        {points.map((p, i) => {
+          const offset = labelOffsets.get(i);
+
+          if (offset === undefined) return null;
+
+          return (
             <text
               key={`label-${genres[i].name}`}
               x={p.x}
-              y={Math.max(10, p.y - 8)}
+              y={Math.max(10, p.y - offset)}
               textAnchor={i === 0 ? "start" : i === genres.length - 1 ? "end" : "middle"}
               fontSize={9}
               fontWeight={700}
@@ -187,8 +209,8 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
             >
               {genres[i].name}
             </text>
-          ) : null
-        )}
+          );
+        })}
       </svg>
       <p className="mt-1 text-[11px] text-zinc-500">
         {genres.length} géneros distintos este año, de {genres[0].name} a{" "}
@@ -546,7 +568,7 @@ function buildSlides(
     slides.push({
       id: "progreso",
       node: (
-        <div className="flex h-full flex-col justify-center gap-3">
+        <div className="flex h-full flex-col justify-center gap-3 overflow-y-auto">
           <Eyebrow>El Canon de la comunidad</Eyebrow>
           <h2
             className="marquee-font text-[36px] leading-[0.95] text-white"
@@ -604,7 +626,7 @@ function buildSlides(
     slides.push({
       id: "logros",
       node: (
-        <div className="flex h-full flex-col justify-center gap-4">
+        <div className="flex h-full flex-col justify-center gap-4 overflow-y-auto">
           <Eyebrow>Los logros de todos</Eyebrow>
           <h2
             className="marquee-font text-[44px] leading-[0.95] text-white"
@@ -616,6 +638,34 @@ function buildSlides(
             ⭐ Entre todas las cuentas de {SITE_NAME}, esos son los niveles
             de logro conseguidos hasta ahora.
           </p>
+
+          {stats.topAchievements.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
+                Las insignias más conseguidas
+              </p>
+              {stats.topAchievements.map((a, i) => (
+                <div
+                  key={a.name}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 ${
+                    i === 0
+                      ? "border-amber-400/40 bg-amber-400/10"
+                      : "border-white/10 bg-white/[0.1]"
+                  }`}
+                >
+                  <span className="marquee-font w-5 text-lg text-zinc-400">
+                    {i + 1}
+                  </span>
+                  <span className="flex-1 text-sm font-bold text-white">
+                    {a.name}
+                  </span>
+                  <span className="text-xs text-zinc-400">
+                    {a.userCount} {a.userCount === 1 ? "cuenta" : "cuentas"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ),
     });
@@ -732,12 +782,12 @@ function CommunityCastSlide({
               {highlights.actor.count} de los títulos más vistos
             </p>
             {highlights.actor.titles.length > 0 && (
-              <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+              <p className="mt-0.5 text-[11px] leading-snug text-zinc-400">
                 En {titlesLine(highlights.actor.titles)}
               </p>
             )}
             {actorPercent !== null && (
-              <p className="mt-0.5 truncate text-[11px] text-amber-200">
+              <p className="mt-0.5 text-[11px] leading-snug text-amber-200">
                 🍿 Apareció en el {actorPercent}% de lo más visto.
               </p>
             )}
@@ -766,7 +816,7 @@ function CommunityCastSlide({
               {highlights.director.count} de los títulos más vistos
             </p>
             {directorPercent !== null && (
-              <p className="mt-0.5 truncate text-[11px] text-amber-200">
+              <p className="mt-0.5 text-[11px] leading-snug text-amber-200">
                 🎬 Firmó el {directorPercent}% de lo más visto.
               </p>
             )}
@@ -876,6 +926,13 @@ function CommunityFinalShareCard({
           approxHours: stats.approxHours,
           achievementsTotalUnlocked: stats.achievementsTotalUnlocked,
           topGenres: stats.topGenres,
+          // "tambien quiero que se vean los generos con el grafico, no
+          // solo las barras": TODOS los géneros (sin recortar a 3),
+          // para el mismo gráfico de montañas de la pantalla en vivo.
+          genreMountain: stats.topGenres.map((g) => ({
+            name: g.name,
+            count: g.count,
+          })),
           // La imagen base (lib/wrappedShareImage.ts) es la del Resumen
           // personal, que no tiene por qué decir cuántas cuentas hay
           // detrás ni el reparto pelis/series: aquí sí hace falta, para
@@ -911,33 +968,49 @@ function CommunityFinalShareCard({
           // Hasta 3 pósters (misma referencia a 3 columnas que ya usaba
           // esto con 1 solo): lo más visto, la más vista de El Canon y
           // la joya oculta — las 3 "tarjetas de póster" que pidió el
-          // usuario en la imagen para compartir.
-          spotlightPosters: [
-            stats.topTitle
-              ? {
-                  url: posterSource(stats.topTitle.posterUrl) ?? "",
-                  label: "Lo más visto",
-                  detail: `${stats.topTitle.watcherCount} cuentas`,
-                }
-              : null,
-            canonTop[0]
-              ? {
-                  url: posterSource(canonTop[0].posterUrl) ?? "",
-                  label: "Top de El Canon",
-                  detail: `${canonTop[0].watcherCount} cuentas`,
-                }
-              : null,
-            stats.hiddenGem
-              ? {
-                  url: posterSource(stats.hiddenGem.posterUrl) ?? "",
-                  label: "Joya oculta",
-                  detail: "★".repeat(Math.round(stats.hiddenGem.rating)),
-                }
-              : null,
-          ].filter(
-            (p): p is { url: string; label: string; detail: string } =>
-              Boolean(p && p.url)
-          ),
+          // usuario en la imagen para compartir. "Que en la imagen no
+          // salgan posters repetidos": cuando lo más visto Y la más
+          // vista de El Canon son el mismo título (pasa a menudo: El
+          // Canon también son títulos populares), se busca en
+          // canonTop el siguiente que no se repita, en vez de mostrar
+          // el mismo póster dos veces.
+          spotlightPosters: (() => {
+            const picks: { url: string; label: string; detail: string }[] =
+              [];
+            const usedTmdbIds = new Set<number>();
+
+            if (stats.topTitle) {
+              picks.push({
+                url: posterSource(stats.topTitle.posterUrl) ?? "",
+                label: "Lo más visto",
+                detail: `${stats.topTitle.watcherCount} cuentas`,
+              });
+              usedTmdbIds.add(stats.topTitle.tmdbId);
+            }
+
+            const canonPick = canonTop.find(
+              (c) => !usedTmdbIds.has(c.tmdbId)
+            );
+
+            if (canonPick) {
+              picks.push({
+                url: posterSource(canonPick.posterUrl) ?? "",
+                label: "Top de El Canon",
+                detail: `${canonPick.watcherCount} cuentas`,
+              });
+              usedTmdbIds.add(canonPick.tmdbId);
+            }
+
+            if (stats.hiddenGem && !usedTmdbIds.has(stats.hiddenGem.tmdbId)) {
+              picks.push({
+                url: posterSource(stats.hiddenGem.posterUrl) ?? "",
+                label: "Joya oculta",
+                detail: "★".repeat(Math.round(stats.hiddenGem.rating)),
+              });
+            }
+
+            return picks.filter((p) => Boolean(p.url));
+          })(),
           // Actor/actriz y director/a más repetidos entre los títulos
           // más vistos de la comunidad, con su foto circular — a
           // petición explícita de incluir "todas esas fotos" en la
@@ -1153,6 +1226,24 @@ type Props = { year: number };
 export default function CommunityWrappedScreen({ year }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [index, setIndex] = useState(0);
+  // "Deberia verse el wraped a pantalla completa": igual que el
+  // Resumen personal (WrappedScreen.tsx, createPortal + fixed
+  // inset-0), pero aquí la pantalla entera (incluso cargando/vacío)
+  // va dentro del portal desde el principio, porque esta página no
+  // tiene más contenido que mostrar alrededor — no es un modal que se
+  // abre desde otra pantalla, es la pantalla. `mounted` evita el
+  // error de createPortal en el render del servidor (document no
+  // existe ahí): solo se monta en el cliente, tras el primer efecto.
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // Idiom estándar de "solo en el cliente" para evitar
+    // createPortal/document en el render del servidor, no un derivado
+    // de props/estado que debiera calcularse durante el render: no
+    // hay forma de saberlo sin un efecto (el servidor no tiene DOM).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -1182,26 +1273,11 @@ export default function CommunityWrappedScreen({ year }: Props) {
     };
   }, [year]);
 
-  if (state.status === "loading") {
-    return (
-      <p className="py-10 text-center text-sm text-zinc-300">
-        Preparando el resumen de la comunidad…
-      </p>
-    );
-  }
+  if (!mounted) return null;
 
-  if (state.status === "empty") {
-    return (
-      <p className="py-10 text-center text-sm text-zinc-300">
-        Todavía no hay suficientes datos de la comunidad para {year}.
-        Vuelve más adelante.
-      </p>
-    );
-  }
-
-  const { stats, canonTop } = state;
-  const slides = buildSlides(stats, canonTop);
-  const total = slides.length + 1; // +1: la tarjeta final con la imagen para compartir
+  const ready = state.status === "ready";
+  const slides = ready ? buildSlides(state.stats, state.canonTop) : [];
+  const total = ready ? slides.length + 1 : 1; // +1: la tarjeta final con la imagen para compartir
 
   const currentWrapId = index < slides.length ? slides[index]?.id : "final";
   const currentWrap =
@@ -1218,61 +1294,101 @@ export default function CommunityWrappedScreen({ year }: Props) {
     });
   }
 
-  return (
-    <div
-      className="relative flex h-[75vh] max-h-[640px] min-h-[420px] w-full flex-col overflow-hidden rounded-[2rem] border border-white/10"
-      style={{
-        background:
-          "radial-gradient(circle at top left, rgba(220,38,38,0.18), transparent 30%), radial-gradient(circle at top right, rgba(59,130,246,0.12), transparent 30%), linear-gradient(180deg, #050505 0%, #09090b 40%, #050505 100%)",
-      }}
-    >
-      <div className="relative shrink-0 px-5 pt-5">
-        <div className="flex gap-1.5">
-          {Array.from({ length: total }).map((_, i) => (
-            <div
-              key={i}
-              className={`h-[3px] flex-1 rounded-full ${
-                i <= index ? "bg-amber-400" : "bg-white/15"
-              }`}
-            />
-          ))}
-        </div>
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-0 sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Resumen Anual de la comunidad"
+        className="relative flex h-[100dvh] w-full max-w-md flex-col overflow-hidden sm:h-[90dvh] sm:rounded-[2rem] sm:border sm:border-white/10"
+        style={{
+          background:
+            "radial-gradient(circle at top left, rgba(220,38,38,0.18), transparent 30%), radial-gradient(circle at top right, rgba(59,130,246,0.12), transparent 30%), linear-gradient(180deg, #050505 0%, #09090b 40%, #050505 100%)",
+        }}
+      >
+        <div className="relative shrink-0 px-5 pt-5">
+          <BackLink />
 
-        {index !== slides.length && (
-          <div className="relative mt-3 h-6">
-            <HeaderShareButton stats={stats} />
+          <div>
+            <h1 className="marquee-font text-lg text-white">
+              Resumen Anual de la comunidad
+            </h1>
+            <p className="text-xs text-zinc-400">
+              Todo {SITE_NAME}, junto en un solo resumen.
+            </p>
           </div>
-        )}
-      </div>
 
-      <div className="relative flex-1 overflow-hidden px-6 py-4">
-        <GiftWrapLayer wrap={currentWrap} />
+          {ready && (
+            <div className="mt-3 flex gap-1.5">
+              {Array.from({ length: total }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-[3px] flex-1 rounded-full ${
+                    i <= index ? "bg-amber-400" : "bg-white/15"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
 
-        <div className="relative z-10 h-full">
-          {index < slides.length ? (
-            slides[index].node
-          ) : (
-            <CommunityFinalShareCard stats={stats} canonTop={canonTop} />
+          {ready && index !== slides.length && (
+            <div className="relative mt-3 h-6">
+              <HeaderShareButton stats={state.stats} />
+            </div>
           )}
         </div>
 
-        {index > 0 && (
-          <button
-            type="button"
-            aria-label="Pantalla anterior"
-            onClick={() => go(-1)}
-            className="absolute inset-y-0 left-0 z-20 w-1/3"
-          />
-        )}
-        {index < total - 1 && (
-          <button
-            type="button"
-            aria-label="Siguiente pantalla"
-            onClick={() => go(1)}
-            className="absolute inset-y-0 right-0 z-20 w-1/3"
-          />
-        )}
+        <div className="relative flex-1 overflow-hidden px-6 py-4">
+          <GiftWrapLayer wrap={currentWrap} />
+
+          <div className="relative z-10 h-full">
+            {state.status === "loading" && (
+              <p className="flex h-full items-center justify-center text-sm text-zinc-400">
+                Preparando el resumen de la comunidad…
+              </p>
+            )}
+
+            {state.status === "empty" && (
+              <p className="flex h-full items-center justify-center text-center text-sm text-zinc-400">
+                Todavía no hay suficientes datos de la comunidad para {year}.
+                Vuelve más adelante.
+              </p>
+            )}
+
+            {ready &&
+              (index < slides.length ? (
+                slides[index].node
+              ) : (
+                <CommunityFinalShareCard
+                  stats={state.stats}
+                  canonTop={state.canonTop}
+                />
+              ))}
+          </div>
+
+          {ready && (
+            <>
+              {index > 0 && (
+                <button
+                  type="button"
+                  aria-label="Pantalla anterior"
+                  onClick={() => go(-1)}
+                  className="absolute inset-y-0 left-0 z-20 w-1/3"
+                />
+              )}
+              {index < total - 1 && (
+                <button
+                  type="button"
+                  aria-label="Siguiente pantalla"
+                  onClick={() => go(1)}
+                  className="absolute inset-y-0 right-0 z-20 w-1/3"
+                />
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

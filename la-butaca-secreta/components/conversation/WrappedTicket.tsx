@@ -88,6 +88,10 @@ import type { CSSProperties } from "react";
  * global termina con un botón "¿Has visto el tuyo?" que sí lleva a
  * /mi-resumen, así que el personal sigue siendo alcanzable desde aquí,
  * solo que en un paso más.
+ *
+ * "Desplaza mas hacia la derecha la entrada al wrapped en la
+ * portada": right-2/sm:right-6 → right-0/sm:right-2, más pegada al
+ * borde derecho de la tarjeta.
  */
 export default function WrappedTicket() {
   // Cuatro cuartos de círculo recortados en las esquinas (mordida de
@@ -122,7 +126,7 @@ export default function WrappedTicket() {
       className="
         group
         absolute
-        right-2
+        right-0
         top-2
         z-40
         flex
@@ -143,7 +147,7 @@ export default function WrappedTicket() {
         focus-visible:outline-2
         focus-visible:outline-offset-2
         focus-visible:outline-white
-        sm:right-6
+        sm:right-2
         sm:top-4
         sm:w-[190px]
         sm:gap-1

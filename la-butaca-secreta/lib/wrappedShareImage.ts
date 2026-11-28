@@ -76,6 +76,16 @@ export type WrappedShareOptions = {
   communityMine?: number;
   /** Top géneros del año (WrappedStats.topGenres), ya ordenados de más a menos, para el gráfico de barras. */
   topGenres?: ShareGenreShare[];
+  /**
+   * TODOS los géneros del año (no solo el top 3 de topGenres), de más
+   * a menos vistos, para dibujar el mismo gráfico de "montañas" que
+   * la pantalla en vivo (GenreMountainChart, CommunityWrappedScreen.tsx)
+   * — a petición explícita ("tambien quiero que se vean los generos
+   * con el grafico, no solo las barras"). Se dibuja ADEMÁS de las
+   * barras de topGenres, no en su lugar: campo opcional, solo lo usa
+   * el Resumen de la comunidad por ahora.
+   */
+  genreMountain?: { name: string; count: number }[];
   /** Hasta 3 logros destacados del año (WrappedStats.achievementsThisYear), más reciente primero. */
   achievementHighlights?: ShareAchievementHighlight[];
   /** Hasta 3 pósters destacados (no el muro completo), con su etiqueta. */
@@ -450,6 +460,103 @@ export function drawWrappedShareImage(
 
     chartBottom =
       chartTop + topGenres.length * rowH + (topGenres.length - 1) * rowGap;
+  }
+
+  // ---------- Gráfico de "montañas": TODOS los géneros ----------
+  // Misma curva Bézier suave que GenreMountainChart (CommunityWrappedScreen.tsx),
+  // trasladada a canvas 2D en vez de SVG — mismo cálculo de puntos,
+  // solo cambia cómo se dibuja la línea.
+  const genreMountain = options.genreMountain ?? [];
+
+  if (genreMountain.length > 0) {
+    const mountainTop = chartBottom + 56;
+    const mountainH = 220;
+    const maxCount = Math.max(...genreMountain.map((g) => g.count), 1);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#a1a1aa";
+    ctx.font = `700 22px ${font}`;
+    ctx.fillText(
+      `TODOS LOS GÉNEROS (${genreMountain.length})`,
+      W / 2,
+      mountainTop - 18
+    );
+
+    const points = genreMountain.map((g, i) => {
+      const x =
+        genreMountain.length === 1
+          ? gridX + gridW / 2
+          : gridX + (i / (genreMountain.length - 1)) * gridW;
+      const y =
+        mountainTop +
+        mountainH -
+        (g.count / maxCount) * (mountainH - 24);
+
+      return { x, y };
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    points.forEach((p, i) => {
+      if (i === 0) return;
+
+      const prev = points[i - 1];
+      const cx = (prev.x + p.x) / 2;
+
+      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+    });
+
+    const areaGradient = ctx.createLinearGradient(
+      0,
+      mountainTop,
+      0,
+      mountainTop + mountainH
+    );
+
+    areaGradient.addColorStop(0, "rgba(96,165,250,0.55)");
+    areaGradient.addColorStop(1, "rgba(96,165,250,0.02)");
+
+    ctx.lineTo(points[points.length - 1].x, mountainTop + mountainH);
+    ctx.lineTo(points[0].x, mountainTop + mountainH);
+    ctx.closePath();
+    ctx.fillStyle = areaGradient;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    points.forEach((p, i) => {
+      if (i === 0) return;
+
+      const prev = points[i - 1];
+      const cx = (prev.x + p.x) / 2;
+
+      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+    });
+    ctx.strokeStyle = "#93c5fd";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Solo se etiqueta el género más visto (el primero, ya vienen
+    // ordenados de más a menos): con 10-20 géneros los puntos quedan
+    // muy juntos y más de una etiqueta se solaparía (mismo motivo que
+    // en GenreMountainChart, en vivo).
+    points.forEach((p, i) => {
+      const isTop = i === 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, isTop ? 9 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = isTop ? "#fbbf24" : "#93c5fd";
+      ctx.fill();
+    });
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fde68a";
+    ctx.font = `800 26px ${font}`;
+    ctx.fillText(genreMountain[0].name, points[0].x + 16, points[0].y + 8);
+
+    chartBottom = mountainTop + mountainH + 20;
   }
 
   // ---------- Medallas de logros destacados ----------
