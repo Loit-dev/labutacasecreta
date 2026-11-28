@@ -66,6 +66,10 @@ export type WrappedShareOptions = {
   achievementsTotalUnlocked?: number;
   /** Media de compatibilidad con el grupo de amigos (hooks/useWrappedFriendsGroup.ts); sin amigos con compatibilidad calculable, se omite la cifra. */
   groupCompatibilityPercent?: number;
+  /** Nº de cuentas distintas detrás de `totalWatched` (solo tiene sentido para el Resumen de la comunidad, CommunityWrappedScreen.tsx: un "Resumen" de una sola cuenta no necesita decir cuántas cuentas hay). Añade una 3ª columna "CUENTAS" a la primera fila de cifras; sin este dato, esa fila se queda en 2 columnas como siempre. */
+  totalAccounts?: number;
+  /** Hasta 2 datos sueltos adicionales para la 2ª fila de cifras (p. ej. el día pico y el reparto pelis/series del Resumen de la comunidad) — la 1ª imagen del Resumen personal no usa este campo, así que para esa no cambia nada. */
+  extraStats?: { label: string; value: string; color?: string }[];
   /** Datos de my_year_rank (supabase/resumen.sql) para el "dato curioso" de comparativa con la comunidad; sin los tres, se omite esa tarjeta. */
   communityPercentile?: number;
   communityTotalUsers?: number;
@@ -536,6 +540,10 @@ export function drawWrappedShareImage(
     ],
   ];
 
+  if (options.totalAccounts !== undefined) {
+    stats.push(["CUENTAS", String(options.totalAccounts), "#86efac"]);
+  }
+
   const statsCols = stats.length;
   const statsW = (gridW - statsGap * (statsCols - 1)) / statsCols;
 
@@ -592,6 +600,10 @@ export function drawWrappedShareImage(
       "#f472b6",
     ]);
   }
+
+  (options.extraStats ?? []).forEach((extra) => {
+    stats2.push([extra.label, extra.value, extra.color ?? "#fca5a5"]);
+  });
 
   const stats2Cols = stats2.length;
   const stats2W = (gridW - statsGap * (stats2Cols - 1)) / stats2Cols;

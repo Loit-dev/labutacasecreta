@@ -398,6 +398,38 @@ function CommunityFinalShareCard({ stats }: { stats: CommunityWrappedStats }) {
           approxHours: stats.approxHours,
           achievementsTotalUnlocked: stats.achievementsTotalUnlocked,
           topGenres: stats.topGenres,
+          // La imagen base (lib/wrappedShareImage.ts) es la del Resumen
+          // personal, que no tiene por qué decir cuántas cuentas hay
+          // detrás ni el reparto pelis/series: aquí sí hace falta, para
+          // que la imagen no se quede corta de datos frente a las
+          // tarjetas de antes (totalAccounts/extraStats son campos que
+          // esa función solo usa si se los pasas).
+          totalAccounts: stats.totalUsers,
+          extraStats: [
+            stats.peakDay
+              ? {
+                  label: "DÍA PICO",
+                  value: new Date(stats.peakDay.date)
+                    .toLocaleDateString("es-ES", { day: "numeric", month: "short" })
+                    .toUpperCase()
+                    .replace(".", ""),
+                  color: "#fca5a5",
+                }
+              : null,
+            stats.movieCount + stats.seriesCount > 0
+              ? {
+                  label: "PELIS / SERIES",
+                  value: `${Math.round(
+                    (stats.movieCount / (stats.movieCount + stats.seriesCount)) * 100
+                  )}% / ${Math.round(
+                    (stats.seriesCount / (stats.movieCount + stats.seriesCount)) * 100
+                  )}%`,
+                  color: "#93c5fd",
+                }
+              : null,
+          ].filter((s): s is { label: string; value: string; color: string } =>
+            Boolean(s)
+          ),
           spotlightPosters: stats.topTitle
             ? [
                 {
