@@ -100,7 +100,7 @@ export default function WrappedTicket() {
         z-40
         flex
         w-[120px]
-        rotate-6
+        rotate-12
         items-center
         gap-0.5
         border
