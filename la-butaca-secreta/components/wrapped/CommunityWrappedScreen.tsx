@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import BackLink from "@/components/layout/BackLink";
 import { useAuth } from "@/hooks/useAuth";
 import { useWrappedCastHighlights } from "@/hooks/useWrappedCastHighlights";
 import { track } from "@/lib/analytics";
@@ -1209,7 +1209,7 @@ function HeaderShareButton({ stats }: { stats: CommunityWrappedStats }) {
       onClick={handleShare}
       disabled={status === "working"}
       aria-label="Compartir el Resumen de la comunidad"
-      className="absolute left-0 top-0 z-20 flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs font-bold text-white/80 hover:text-white disabled:opacity-60"
+      className="absolute left-4 top-9 z-20 flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs font-bold text-white/80 hover:text-white disabled:opacity-60"
     >
       <ShareIcon size={13} />
       {label}
@@ -1229,6 +1229,7 @@ type State =
 type Props = { year: number };
 
 export default function CommunityWrappedScreen({ year }: Props) {
+  const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
   const [index, setIndex] = useState(0);
   // "Deberia verse el wraped a pantalla completa": igual que el
@@ -1308,23 +1309,21 @@ export default function CommunityWrappedScreen({ year }: Props) {
         className="relative flex h-[100dvh] w-full max-w-md flex-col overflow-hidden sm:h-[90dvh] sm:rounded-[2rem] sm:border sm:border-white/10"
         style={{
           background:
-            "radial-gradient(circle at top left, rgba(220,38,38,0.18), transparent 30%), radial-gradient(circle at top right, rgba(59,130,246,0.12), transparent 30%), linear-gradient(180deg, #050505 0%, #09090b 40%, #050505 100%)",
+            "linear-gradient(180deg, #050505 0%, #09090b 40%, #050505 100%)",
         }}
       >
-        <div className="relative shrink-0 px-5 pt-5">
-          <BackLink />
+        {/* Antes el fondo de color (GiftWrapLayer) solo cubría la zona
+            de contenido, así que la cabecera (título + "Volver") se
+            veía como un bloque aparte, oscuro y plano, encima de un
+            degradado de otro color — a petición explícita ("no me
+            gusta esa separación, debería ser todo 1") ahora cubre el
+            diálogo entero, de una sola vez, detrás de la cabecera y
+            del contenido por igual. */}
+        <GiftWrapLayer wrap={currentWrap} />
 
-          <div>
-            <h1 className="marquee-font text-lg text-white">
-              Resumen Anual de la comunidad
-            </h1>
-            <p className="text-xs text-zinc-400">
-              Todo {SITE_NAME}, junto en un solo resumen.
-            </p>
-          </div>
-
+        <div className="relative z-10 shrink-0 px-5 pt-5">
           {ready && (
-            <div className="mt-3 flex gap-1.5">
+            <div className="flex gap-1.5">
               {Array.from({ length: total }).map((_, i) => (
                 <div
                   key={i}
@@ -1337,15 +1336,31 @@ export default function CommunityWrappedScreen({ year }: Props) {
           )}
 
           {ready && index !== slides.length && (
-            <div className="relative mt-3 h-6">
-              <HeaderShareButton stats={state.stats} />
-            </div>
+            <HeaderShareButton stats={state.stats} />
           )}
+
+          {/* "En vez de volver usaría lo de siempre (una X y un botón
+              de compartir)": mismo patrón que el Resumen personal
+              (WrappedScreen.tsx) — nada de "← Volver" ni título propio,
+              solo la X para salir. Esta pantalla no es un modal con
+              callback (se llega por /resumen-comunidad, no desde otra
+              pantalla), así que "cerrar" es volver atrás en el
+              historial, igual que BackLink, pero con el mismo icono y
+              posición que el cierre del Resumen personal. */}
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) router.back();
+              else router.push("/");
+            }}
+            aria-label="Cerrar Resumen Anual de la comunidad"
+            className="absolute right-4 top-9 z-20 rounded-full bg-black/40 p-1.5 text-white/80 hover:text-white"
+          >
+            ✕
+          </button>
         </div>
 
-        <div className="relative flex-1 overflow-hidden px-6 py-4">
-          <GiftWrapLayer wrap={currentWrap} />
-
+        <div className="relative z-10 flex-1 overflow-hidden px-6 py-4">
           <div className="relative z-10 h-full">
             {state.status === "loading" && (
               <p className="flex h-full items-center justify-center text-sm text-zinc-400">
