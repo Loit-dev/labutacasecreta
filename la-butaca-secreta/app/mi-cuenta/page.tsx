@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import AccountScreen from "@/components/account/AccountScreen";
+import ChristmasLights from "@/components/layout/ChristmasLights";
 import PosterWall from "@/components/layout/PosterWall";
 import { SITE_NAME } from "@/lib/site";
 
@@ -23,32 +24,38 @@ export default function MiCuentaPage() {
         id="contenido-cuenta"
         className="relative flex justify-center px-4 py-4 md:px-6 md:pb-4 md:pt-10"
       >
-        <section
-          className="
-            relative
-            z-30
-            w-full
-            max-w-4xl
-            overflow-hidden
+        {/* Misma guirnalda que en la portada (Conversation.tsx): un
+            envoltorio sin overflow-hidden para que el cable pueda
+            colgar por encima del borde de la caja sin recortarse. */}
+        <div className="relative w-full max-w-4xl">
+          <ChristmasLights />
 
-            rounded-3xl
+          <section
+            className="
+              relative
+              z-30
+              w-full
+              overflow-hidden
 
-            border
-            border-white/20
+              rounded-3xl
 
-            bg-black/5
-            md:bg-black/15
-            lg:bg-black/30
+              border
+              border-white/20
 
-            shadow-2xl
+              bg-black/5
+              md:bg-black/15
+              lg:bg-black/30
 
-            backdrop-blur-sm
-            md:backdrop-blur-xl
-            lg:backdrop-blur-2xl
-          "
-        >
-          <AccountScreen />
-        </section>
+              shadow-2xl
+
+              backdrop-blur-sm
+              md:backdrop-blur-xl
+              lg:backdrop-blur-2xl
+            "
+          >
+            <AccountScreen />
+          </section>
+        </div>
       </main>
     </>
   );
