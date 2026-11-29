@@ -93,59 +93,66 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
 };
 
 /**
- * Gráfico de "montañas" (línea suave + área rellena) con TODOS los
- * géneros de la comunidad, a petición explícita ("que sea un grafico
- * lineal... donde salgan todos los géneros"). No hay ningún
- * componente de gráficos en el resto de la web que reutilizar (solo
- * iconos decorativos en SVG), así que es una curva propia: una Bézier
- * cúbica suave entre cada punto consecutivo (control horizontal a
- * medio camino), sin librería — la web no usa ninguna de gráficos en
- * ningún otro sitio.
+ * Gráfico de líneas con TODOS los géneros de la comunidad, a petición
+ * explícita. No hay ningún componente de gráficos en el resto de la
+ * web que reutilizar (solo iconos decorativos en SVG), así que es
+ * dibujado a mano con SVG, sin librería.
  *
- * Tercera ronda (a petición explícita, "el gráfico lineal no me
- * gusta, quiero que los géneros aparezcan abajo" + "todos los
- * géneros"): los nombres ya no se intentan meter dentro del SVG como
- * una pequeña leyenda apilada (con 15-20 géneros reales quedaba
- * ilegible y se solapaba por mucho que se ajustara). El propio
- * gráfico queda solo como curva — ya no dibuja texto ni resalta
- * puntos — y es quien lo usa (más abajo, en `slides`) quien pinta la
- * lista completa de géneros debajo, como texto normal.
+ * Cuarta ronda (a petición explícita, "sabes cómo se hace una
+ * gráfica: una línea horizontal abajo donde se ven los géneros, una
+ * vertical con los valores y luego una línea que va marcando los
+ * valores de cada género"): ejes de verdad, no solo una curva suelta.
+ * - Eje X (horizontal, abajo): un género por punto, con su nombre
+ *   como etiqueta, inclinado (si no, con 15-20 géneros reales se
+ *   solapan los nombres).
+ * - Eje Y (vertical, izquierda): el "% de vistas" de cada género,
+ *   con marcas en 0 / mitad / máximo.
+ * - La línea: recta entre cada punto consecutivo (no la curva suave
+ *   de la versión anterior), con el área bajo ella muy tenue, igual
+ *   que antes.
+ *
+ * Se escala con `viewBox` sin `preserveAspectRatio="none"` (a
+ * diferencia de la versión anterior) para que las etiquetas giradas
+ * no salgan deformadas: el ancho se ajusta a la tarjeta y el alto
+ * sigue la misma proporción siempre.
  */
 function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   if (genres.length === 0) return null;
 
-  const W = 300;
-  const H = 96;
-  const PAD_TOP = 14;
-  const PAD_BOTTOM = 6;
-  const maxCount = Math.max(...genres.map((g) => g.count));
+  const W = 340;
+  const H = 210;
+  const marginLeft = 30;
+  const marginRight = 6;
+  const marginTop = 10;
+  const marginBottom = 86;
 
-  const points = genres.map((g, i) => {
-    const x = genres.length === 1 ? W / 2 : (i / (genres.length - 1)) * W;
-    const y =
-      H -
-      PAD_BOTTOM -
-      (maxCount > 0 ? (g.count / maxCount) * (H - PAD_TOP - PAD_BOTTOM) : 0);
+  const plotW = W - marginLeft - marginRight;
+  const plotH = H - marginTop - marginBottom;
+  const plotBottom = marginTop + plotH;
 
-    return { x, y };
-  });
+  const maxValue = Math.max(...genres.map((g) => g.percent));
+  // "Techo" redondeado hacia arriba para que las marcas del eje Y no
+  // sean decimales raros (p. ej. máximo real 23.4% → techo 24%).
+  const niceMax = Math.max(1, Math.ceil(maxValue));
 
-  const linePath = points.reduce((d, p, i) => {
-    if (i === 0) return `M ${p.x} ${p.y}`;
+  const xAt = (i: number) =>
+    marginLeft + (genres.length === 1 ? plotW / 2 : (i / (genres.length - 1)) * plotW);
+  const yAt = (value: number) => marginTop + plotH - (value / niceMax) * plotH;
 
-    const prev = points[i - 1];
-    const cx = (prev.x + p.x) / 2;
+  const points = genres.map((g, i) => ({ x: xAt(i), y: yAt(g.percent) }));
 
-    return `${d} C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
-  }, "");
+  const linePath = points
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+    .join(" ");
 
-  const areaPath = `${linePath} L ${points[points.length - 1].x} ${H} L ${points[0].x} ${H} Z`;
+  const areaPath = `${linePath} L ${points[points.length - 1].x} ${plotBottom} L ${points[0].x} ${plotBottom} Z`;
+
+  const yTicks = [0, niceMax / 2, niceMax];
 
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="h-24 w-full"
-      preserveAspectRatio="none"
+      className="w-full"
       aria-hidden="true"
     >
       <defs>
@@ -154,14 +161,73 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
           <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
         </linearGradient>
       </defs>
+
+      {/* Eje Y: línea vertical + marcas de valor */}
+      <line
+        x1={marginLeft}
+        y1={marginTop}
+        x2={marginLeft}
+        y2={plotBottom}
+        stroke="rgba(255,255,255,0.25)"
+        strokeWidth={1}
+      />
+      {yTicks.map((tick) => (
+        <g key={tick}>
+          <line
+            x1={marginLeft - 3}
+            y1={yAt(tick)}
+            x2={marginLeft}
+            y2={yAt(tick)}
+            stroke="rgba(255,255,255,0.25)"
+            strokeWidth={1}
+          />
+          <text
+            x={marginLeft - 6}
+            y={yAt(tick) + 3}
+            textAnchor="end"
+            fontSize={8}
+            fill="#a1a1aa"
+          >
+            {Math.round(tick)}%
+          </text>
+        </g>
+      ))}
+
+      {/* Eje X: línea horizontal + un nombre de género por punto */}
+      <line
+        x1={marginLeft}
+        y1={plotBottom}
+        x2={marginLeft + plotW}
+        y2={plotBottom}
+        stroke="rgba(255,255,255,0.25)"
+        strokeWidth={1}
+      />
+      {genres.map((g, i) => (
+        <text
+          key={g.name}
+          x={xAt(i)}
+          y={plotBottom + 10}
+          textAnchor="end"
+          fontSize={8}
+          fill="#cbd5e1"
+          transform={`rotate(-60, ${xAt(i)}, ${plotBottom + 10})`}
+        >
+          {g.name}
+        </text>
+      ))}
+
+      {/* La línea de valores en sí, con el área bajo ella muy tenue */}
       <path d={areaPath} fill="url(#genreMountainFill)" />
       <path
         d={linePath}
         fill="none"
         stroke="#93c5fd"
-        strokeWidth={2.5}
-        strokeLinecap="round"
+        strokeWidth={2}
+        strokeLinejoin="round"
       />
+      {points.map((p, i) => (
+        <circle key={genres[i].name} cx={p.x} cy={p.y} r={2.5} fill="#93c5fd" />
+      ))}
     </svg>
   );
 }
@@ -481,16 +547,12 @@ function buildSlides(
 
               <GenreMountainChart genres={stats.topGenres} />
 
-              {/* Antes el gráfico intentaba meter los nombres dentro
-                  del propio SVG (solo caían 3, apretados y poco
-                  legibles) y debajo solo se listaban esos mismos 3
-                  primeros. A petición explícita ("el gráfico lineal
-                  no me gusta, quiero que los géneros aparezcan abajo"
-                  + "todos los géneros"), ahora el gráfico es solo la
-                  curva y aquí abajo van TODOS los géneros, en el
-                  mismo orden que el gráfico (de más a menos
-                  visionados): el top 3 como filas grandes, el resto
-                  como una lista compacta de nombre + porcentaje. */}
+              {/* El gráfico de arriba ya trae TODOS los géneros en su
+                  propio eje X (a petición explícita: "una línea
+                  horizontal abajo donde se ven los géneros"), así que
+                  aquí abajo no hace falta repetirlos: solo un podio
+                  del top 3, más legible que las etiquetas giradas del
+                  eje para quien solo quiere el resumen rápido. */}
               <div className="flex flex-col gap-1.5">
                 {[first, ...rest.slice(0, 2)].map((g, i) => (
                   <div
@@ -513,21 +575,6 @@ function buildSlides(
                   </div>
                 ))}
               </div>
-
-              {rest.length > 2 && (
-                <div className="flex flex-col gap-1">
-                  {rest.slice(2).map((g, i) => (
-                    <div
-                      key={g.name}
-                      className="flex items-center gap-3 rounded-lg px-3 py-1 text-sm"
-                    >
-                      <span className="w-5 text-zinc-500">{i + 4}</span>
-                      <span className="flex-1 text-zinc-300">{g.name}</span>
-                      <span className="text-zinc-400">{g.percent}%</span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </>
           )}
         </div>
