@@ -5,6 +5,7 @@ import {
   canOptimize,
   fromCanon,
   fromListItems,
+  fromNavidad,
   fromTop,
   isListKey,
   isOfficialKey,
@@ -18,9 +19,10 @@ import {
 } from "@/lib/lists/shared";
 
 describe("claves y enlaces de listas", () => {
-  test("canon y top son oficiales; un uuid no", () => {
+  test("canon, top y navidad son oficiales; un uuid no", () => {
     assert.equal(isOfficialKey("canon"), true);
     assert.equal(isOfficialKey("top"), true);
+    assert.equal(isOfficialKey("navidad"), true);
     assert.equal(isOfficialKey("3f2b6c1e-8a4d-4f0e-9b7a-1c2d3e4f5a6b"), false);
   });
 
@@ -92,6 +94,15 @@ describe("pósters", () => {
     assert.equal(canon[0].href, "/pelicula/19");
     assert.equal(canon[1].href, null);
     assert.notEqual(canon[0].key, canon[1].key);
+
+    const navidad = fromNavidad([
+      { title: "Klaus", year: 2019, director: "Sergio Pablos", tmdbId: 537915, poster: null },
+    ]);
+
+    assert.equal(navidad[0].href, "/pelicula/537915");
+    // Mismo tmdbId que el usado arriba en `canon` (19) no se repite,
+    // pero si lo fuera, el prefijo distinto evita que choquen las keys.
+    assert.notEqual(navidad[0].key, canon[0].key);
 
     // Una misma película repetida en una lista no debe romper las keys
     const items = fromListItems([

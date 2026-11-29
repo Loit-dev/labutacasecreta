@@ -63,12 +63,17 @@ export const OFFICIAL_LISTS = {
     description:
       "250 películas imprescindibles de la historia del cine, de los años 20 a hoy. Lleva tu progreso en Mi cuenta → El Canon.",
   },
+  navidad: {
+    title: "Clásicos navideños",
+    description:
+      "40 películas navideñas, de los años 40 a hoy, para acompañar diciembre.",
+  },
 } as const;
 
 export type OfficialKey = keyof typeof OFFICIAL_LISTS;
 
 export function isOfficialKey(key: string): key is OfficialKey {
-  return key === "top" || key === "canon";
+  return key === "top" || key === "canon" || key === "navidad";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -101,6 +106,23 @@ export function fromTop(items: TopTitle[]): Poster[] {
 export function fromCanon(items: CanonLike[]): Poster[] {
   return items.map((item, index) => ({
     key: `canon-${item.tmdbId ?? index}`,
+    title: item.title,
+    poster: item.poster,
+    href: titleHref("movie", item.tmdbId),
+    note: `${item.director} · ${item.year}`,
+  }));
+}
+
+/**
+ * Misma forma que `fromCanon` (CanonLike también describe la lista de
+ * películas navideñas, data/christmas/christmasMovies.ts, resuelta por
+ * app/api/navidad/route.ts): solo cambia el prefijo de `key`, para no
+ * repetir claves de React si algún día ambas listas se renderizan a la
+ * vez en la misma pantalla.
+ */
+export function fromNavidad(items: CanonLike[]): Poster[] {
+  return items.map((item, index) => ({
+    key: `navidad-${item.tmdbId ?? index}`,
     title: item.title,
     poster: item.poster,
     href: titleHref("movie", item.tmdbId),

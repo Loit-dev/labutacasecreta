@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useListLikes } from "@/hooks/useListLikes";
 import type { CanonResult } from "@/lib/canon";
+import type { ChristmasResult } from "@/lib/christmas";
 import {
   TOP_MIN_TITLES,
   fromCanon,
+  fromNavidad,
   fromTop,
   type Poster,
   type TopTitle,
@@ -18,7 +20,7 @@ import { fetchListComments } from "@/lib/supabase/listsFeed";
 import { AuthorBadge, LikeButton, ListComments, PosterGrid } from "./parts";
 
 type Props = {
-  // Id de la lista de usuario, o "canon" / "top".
+  // Id de la lista de usuario, o "canon" / "top" / "navidad".
   listKey: string;
   title: string;
   author: string;
@@ -76,6 +78,15 @@ export default function ListPage({
         .then((response) => (response.ok ? response.json() : []))
         .then((rows: CanonResult[]) => {
           if (!cancelled) setPosters(fromCanon(rows));
+        })
+        .catch(() => {
+          if (!cancelled) setPosters([]);
+        });
+    } else if (listKey === "navidad") {
+      fetch("/api/navidad")
+        .then((response) => (response.ok ? response.json() : []))
+        .then((rows: ChristmasResult[]) => {
+          if (!cancelled) setPosters(fromNavidad(rows));
         })
         .catch(() => {
           if (!cancelled) setPosters([]);

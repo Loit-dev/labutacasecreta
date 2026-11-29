@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useListLikes } from "@/hooks/useListLikes";
 import type { CanonResult } from "@/lib/canon";
+import type { ChristmasResult } from "@/lib/christmas";
 import {
   OFFICIAL_LISTS,
   TOP_MIN_TITLES,
   fromCanon,
+  fromNavidad,
   fromTop,
   itemsLabel,
   listHref,
@@ -24,12 +26,17 @@ import { AuthorBadge, LikeButton, PosterStrip } from "./parts";
 
 /**
  * Pestaña "Listas" de la portada, al estilo de Letterboxd: listas
- * oficiales (Top de La Butaca y El Canon), las listas públicas de la
- * comunidad con "me gusta" esta semana y, debajo, las más recientes.
- * Cada tarjeta lleva a su propia página, /lista/[id].
+ * oficiales (Top de La Butaca, El Canon y Clásicos navideños), las
+ * listas públicas de la comunidad con "me gusta" esta semana y,
+ * debajo, las más recientes. Cada tarjeta lleva a su propia página,
+ * /lista/[id].
  *
  * Los datos comunes vienen de /api/listas (cacheado en el servidor);
- * los "me gusta" propios, de useListLikes.
+ * los "me gusta" propios, de useListLikes. "Clásicos navideños"
+ * (/api/navidad, data/christmas/christmasMovies.ts) es una lista
+ * oficial igual que El Canon, con el mismo patrón de resolución
+ * contra TMDb — a petición explícita ("igual que la de canon, crea
+ * una lista oficial de películas navideñas").
  */
 export default function ListsFeed() {
   const { session } = useAuth();
@@ -38,6 +45,7 @@ export default function ListsFeed() {
 
   const [top, setTop] = useState<TopTitle[] | null>(null);
   const [canon, setCanon] = useState<CanonResult[] | null>(null);
+  const [navidad, setNavidad] = useState<ChristmasResult[] | null>(null);
   const [lists, setLists] = useState<PopularList[] | null>(null);
 
   useEffect(() => {
@@ -63,6 +71,15 @@ export default function ListsFeed() {
       })
       .catch(() => {
         if (!cancelled) setCanon([]);
+      });
+
+    fetch("/api/navidad")
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows: ChristmasResult[]) => {
+        if (!cancelled) setNavidad(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setNavidad([]);
       });
 
     return () => {
@@ -115,6 +132,15 @@ export default function ListsFeed() {
           official
           posters={canon ? fromCanon(canon) : []}
           description="250 películas imprescindibles de la historia del cine, de los años 20 a hoy."
+        />
+
+        <ListCard
+          href={listHref("navidad")}
+          title={OFFICIAL_LISTS.navidad.title}
+          author="Oficial"
+          official
+          posters={navidad ? fromNavidad(navidad) : []}
+          description={OFFICIAL_LISTS.navidad.description}
         />
       </section>
 
