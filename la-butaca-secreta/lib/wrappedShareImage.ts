@@ -465,7 +465,9 @@ export function drawWrappedShareImage(
     ctx.textAlign = "center";
     ctx.fillStyle = "#a1a1aa";
     ctx.font = `700 22px ${font}`;
-    ctx.fillText("TUS GÉNEROS FAVORITOS", W / 2, chartTop - 18);
+    // "No pongas tu genero favorito eso es de la comunidad": mismo
+    // motivo que el rótulo "GÉNERO TOP" de más abajo.
+    ctx.fillText("GÉNEROS FAVORITOS DE LA COMUNIDAD", W / 2, chartTop - 18);
 
     topGenres.forEach((genre, i) => {
       const y = chartTop + i * (rowH + rowGap);
@@ -826,7 +828,13 @@ export function drawWrappedShareImage(
   const stats: [string, string, string][] = [
     ["TÍTULOS", String(options.totalWatched), "#ffffff"],
     [
-      "TU GÉNERO",
+      // "No pongas tu genero favorito eso es de la comunidad": esta
+      // imagen es del Resumen de la comunidad, no del personal (que sí
+      // usa "tu género" en WrappedScreen.tsx, correctamente, ahí sí es
+      // suyo) — mismo rótulo que ya usaba la pantalla en vivo
+      // (CommunityWrappedScreen.tsx, "género top"), no una copia del
+      // personal.
+      "GÉNERO TOP",
       options.topGenreName ?? "—",
       "#facc15",
     ],
