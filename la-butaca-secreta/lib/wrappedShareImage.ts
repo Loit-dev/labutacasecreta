@@ -744,7 +744,11 @@ export function drawWrappedShareImage(
     ctx.textAlign = "center";
     ctx.fillStyle = "#a1a1aa";
     ctx.font = `700 22px ${font}`;
-    ctx.fillText("REPETISTE CON ELLOS", W / 2, peopleTop - 18);
+    // "Repetiste con ellos tampoco encaja, hazlo de la comunidad":
+    // mismo motivo que "GÉNERO TOP"/"GÉNEROS FAVORITOS DE LA
+    // COMUNIDAD" más arriba — esto es del Resumen de la comunidad, no
+    // de una cuenta.
+    ctx.fillText("REPETIDOS EN LA COMUNIDAD", W / 2, peopleTop - 18);
 
     const avatarCy = peopleTop + avatarSize / 2;
 

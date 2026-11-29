@@ -821,7 +821,7 @@ function CommunityCastSlide({
   if (loading) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-        <Eyebrow>Repetiste y descubriste</Eyebrow>
+        <Eyebrow>Repetido y descubierto</Eyebrow>
         <p className="text-sm text-zinc-400">
           Mirando los títulos del año de toda la comunidad…
         </p>
@@ -835,7 +835,15 @@ function CommunityCastSlide({
 
   return (
     <div className="flex h-full flex-col justify-center gap-2 overflow-y-auto">
-      <Eyebrow>Repetiste y descubriste</Eyebrow>
+      {/* "Repetiste con ellos tampoco encaja, hazlo de la comunidad":
+          mismo motivo en esta pantalla en vivo que en la imagen para
+          compartir (lib/wrappedShareImage.ts) — "Repetiste y
+          descubriste" (2ª persona) sonaba a que era el espectador
+          quien repetía, cuando es la comunidad entera. Participios en
+          vez de verbos conjugados, como el resto de rótulos de esta
+          pantalla ("El género de la comunidad", "Los logros de
+          todos"). */}
+      <Eyebrow>Repetido y descubierto</Eyebrow>
 
       {!hasAnything && (
         <p className="max-w-[30ch] text-base text-zinc-300">
