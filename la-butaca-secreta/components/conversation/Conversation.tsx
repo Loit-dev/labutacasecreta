@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import ChristmasLights from "@/components/layout/ChristmasLights";
 import GroupQuiz from "@/components/group/GroupQuiz";
 import TopBar from "@/components/layout/TopBar";
 import { useSwipeTabs } from "@/hooks/useSwipeTabs";
@@ -185,31 +186,39 @@ export default function Conversation({ initialCalendar }: Props) {
         id="contenido"
         className="relative flex justify-center px-4 pb-4 pt-6 md:px-6 md:pb-4 md:pt-10"
       >
-        <section
-          {...swipe}
-          className="
-            relative
-            z-30
-            w-full
-            max-w-4xl
-            overflow-hidden
+        {/* Envoltorio sin overflow-hidden (a diferencia del <section> de
+            abajo) para que la guirnalda pueda asomar colgando por
+            encima del borde de la caja sin que se recorte. */}
+        <div className="relative w-full max-w-4xl">
+          {/* "Puedes en la caja marcada poner una decoracion las
+              tipicas luces navideñas": colgada del borde superior de
+              esta caja, ver components/layout/ChristmasLights.tsx. */}
+          <ChristmasLights />
 
-            rounded-3xl
+          <section
+            {...swipe}
+            className="
+              relative
+              z-30
+              w-full
+              overflow-hidden
 
-            border
-            border-white/20
+              rounded-3xl
 
-            bg-black/5
-            md:bg-black/15
-            lg:bg-black/30
+              border
+              border-white/20
 
-            shadow-2xl
+              bg-black/5
+              md:bg-black/15
+              lg:bg-black/30
 
-            backdrop-blur-sm
-            md:backdrop-blur-xl
-            lg:backdrop-blur-2xl
-          "
-        >
+              shadow-2xl
+
+              backdrop-blur-sm
+              md:backdrop-blur-xl
+              lg:backdrop-blur-2xl
+            "
+          >
           <div
             role="tablist"
             aria-label="Secciones"
@@ -321,7 +330,8 @@ export default function Conversation({ initialCalendar }: Props) {
           >
             {listsOpened && <ListsFeed />}
           </div>
-        </section>
+          </section>
+        </div>
       </main>
     </>
   );
