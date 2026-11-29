@@ -100,9 +100,16 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
  * iconos decorativos en SVG), así que es una curva propia: una Bézier
  * cúbica suave entre cada punto consecutivo (control horizontal a
  * medio camino), sin librería — la web no usa ninguna de gráficos en
- * ningún otro sitio. Solo se etiquetan los 3 picos más altos (el resto
- * son puntos sin texto): con 15-20 géneros reales, poner un nombre
- * bajo cada uno sería ilegible en una tarjeta de móvil.
+ * ningún otro sitio.
+ *
+ * Tercera ronda (a petición explícita, "el gráfico lineal no me
+ * gusta, quiero que los géneros aparezcan abajo" + "todos los
+ * géneros"): los nombres ya no se intentan meter dentro del SVG como
+ * una pequeña leyenda apilada (con 15-20 géneros reales quedaba
+ * ilegible y se solapaba por mucho que se ajustara). El propio
+ * gráfico queda solo como curva — ya no dibuja texto ni resalta
+ * puntos — y es quien lo usa (más abajo, en `slides`) quien pinta la
+ * lista completa de géneros debajo, como texto normal.
  */
 function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   if (genres.length === 0) return null;
@@ -134,87 +141,28 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
 
   const areaPath = `${linePath} L ${points[points.length - 1].x} ${H} L ${points[0].x} ${H} Z`;
 
-  // Picos a etiquetar: el top 3 por nº de visionados. Como ya vienen
-  // ordenados de más a menos, el top 3 suele ser los 3 primeros
-  // puntos, muy juntos entre sí tanto en horizontal como en vertical
-  // (cuentas parecidas → alturas parecidas) — ni separarlos por
-  // distancia en X (dejaba solo 1, lo contrario de lo pedido: "deberia
-  // aparecer mas") ni restar un huequito fijo a la propia altura de
-  // cada punto (con alturas ya muy próximas, el resultado también
-  // queda casi pegado) evitaba que se solaparan. En vez de eso, cada
-  // una de las 3 va en SU PROPIA fila a una altura fija desde arriba
-  // del gráfico (no relativa a la curva): quedan apiladas como una
-  // pequeña leyenda, nunca una encima de otra, estén los puntos donde
-  // estén.
-  const topRanked = [...genres]
-    .map((g, i) => ({ g, i }))
-    .sort((a, b) => b.g.count - a.g.count)
-    .slice(0, 3)
-    .map(({ i }) => i);
-  const topLabeled = new Set(topRanked);
-
-  const labelRows = new Map<number, number>();
-
-  topRanked.forEach((i, rank) => {
-    labelRows.set(i, 10 + rank * 11);
-  });
-
   return (
-    <div>
-      <svg
-        viewBox={`0 0 ${W} ${H + 24}`}
-        className="h-24 w-full"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="genreMountainFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
-        <path d={areaPath} fill="url(#genreMountainFill)" />
-        <path
-          d={linePath}
-          fill="none"
-          stroke="#93c5fd"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-        />
-        {points.map((p, i) => (
-          <circle
-            key={genres[i].name}
-            cx={p.x}
-            cy={p.y}
-            r={topLabeled.has(i) ? 3.5 : 2}
-            fill={topLabeled.has(i) ? "#fbbf24" : "#93c5fd"}
-          />
-        ))}
-        {points.map((p, i) => {
-          const row = labelRows.get(i);
-
-          if (row === undefined) return null;
-
-          return (
-            <text
-              key={`label-${genres[i].name}`}
-              x={p.x}
-              y={row}
-              textAnchor={i === 0 ? "start" : i === genres.length - 1 ? "end" : "middle"}
-              fontSize={9}
-              fontWeight={700}
-              fill="#fde68a"
-            >
-              {genres[i].name}
-            </text>
-          );
-        })}
-      </svg>
-      <p className="mt-1 text-[11px] text-zinc-500">
-        {genres.length} géneros distintos este año, de {genres[0].name} a{" "}
-        {genres[genres.length - 1].name}.
-      </p>
-    </div>
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="h-24 w-full"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="genreMountainFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill="url(#genreMountainFill)" />
+      <path
+        d={linePath}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -519,7 +467,7 @@ function buildSlides(
     slides.push({
       id: "genero",
       node: (
-        <div className="flex h-full flex-col justify-center gap-3">
+        <div className="flex h-full flex-col justify-center gap-3 overflow-y-auto">
           <Eyebrow>El género de la comunidad</Eyebrow>
 
           {first && (
@@ -533,6 +481,16 @@ function buildSlides(
 
               <GenreMountainChart genres={stats.topGenres} />
 
+              {/* Antes el gráfico intentaba meter los nombres dentro
+                  del propio SVG (solo caían 3, apretados y poco
+                  legibles) y debajo solo se listaban esos mismos 3
+                  primeros. A petición explícita ("el gráfico lineal
+                  no me gusta, quiero que los géneros aparezcan abajo"
+                  + "todos los géneros"), ahora el gráfico es solo la
+                  curva y aquí abajo van TODOS los géneros, en el
+                  mismo orden que el gráfico (de más a menos
+                  visionados): el top 3 como filas grandes, el resto
+                  como una lista compacta de nombre + porcentaje. */}
               <div className="flex flex-col gap-1.5">
                 {[first, ...rest.slice(0, 2)].map((g, i) => (
                   <div
@@ -555,6 +513,21 @@ function buildSlides(
                   </div>
                 ))}
               </div>
+
+              {rest.length > 2 && (
+                <div className="flex flex-col gap-1">
+                  {rest.slice(2).map((g, i) => (
+                    <div
+                      key={g.name}
+                      className="flex items-center gap-3 rounded-lg px-3 py-1 text-sm"
+                    >
+                      <span className="w-5 text-zinc-500">{i + 4}</span>
+                      <span className="flex-1 text-zinc-300">{g.name}</span>
+                      <span className="text-zinc-400">{g.percent}%</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
