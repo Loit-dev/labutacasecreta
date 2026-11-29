@@ -115,20 +115,60 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
  * Y (líneas de valor exacto) — la altura relativa de la curva ya
  * comunica quién va primero sin necesidad de leer un número — y en
  * su lugar los 3 puntos más altos se resaltan directamente sobre la
- * curva (más grandes, en ámbar), sea cual sea su posición en el eje
- * X (no tienen por qué quedar unos al lado de otros).
+ * curva, sea cual sea su posición en el eje X (no tienen por qué
+ * quedar unos al lado de otros).
+ *
+ * Sexta ronda (a petición explícita, tres ajustes):
+ * 1. "Aventura no se ve en el gráfico": con el eje Y fuera,
+ *    `marginLeft` había bajado a un margen mínimo (6) que no dejaba
+ *    sitio a la etiqueta inclinada del PRIMER género (el más visto,
+ *    pegada al borde izquierdo) — con -60° de giro, el texto se sale
+ *    del `viewBox` por la izquierda y queda invisible. Vuelve a subir
+ *    lo justo para que quepa.
+ * 2. "Usa colores de la web, no azul o amarillo": la curva y el área
+ *    pasan del azul/ámbar genéricos a los colores que ya usa el resto
+ *    de la web para gráficos (el mismo naranja/dorado de la línea de
+ *    "Vistas en los últimos 14 días" del Resumen personal,
+ *    lib/summaryImage.ts) en vez de un azul suelto sin relación con
+ *    el resto de la interfaz.
+ * 3. "Mezcla los valores para que haya distintos picos, no una
+ *    línea": antes los géneros iban en orden estricto de más a menos
+ *    visto, así que la curva era una simple rampa descendente (una
+ *    sola "colina"). Ahora se intercalan (ver `zigzagOrder` más
+ *    abajo) para que el perfil tenga varios picos y valles, como una
+ *    cordillera de verdad — sin perder qué género es cada punto, la
+ *    etiqueta del eje X sigue yendo justo debajo de su propio punto.
+ * 4. "Pon algún género más en las barras para que no esté tan
+ *    vacío": ver `slides` más abajo, donde ahora el podio bajo el
+ *    gráfico muestra 5 géneros en vez de 3.
  *
  * Se escala con `viewBox` sin `preserveAspectRatio="none"` (a
  * diferencia de la versión anterior) para que las etiquetas giradas
  * no salgan deformadas: el ancho se ajusta a la tarjeta y el alto
  * sigue la misma proporción siempre.
  */
+function zigzagOrder<T>(rankedDesc: T[]): T[] {
+  const half = Math.ceil(rankedDesc.length / 2);
+  const high = rankedDesc.slice(0, half);
+  const low = rankedDesc.slice(half);
+  const result: T[] = [];
+
+  high.forEach((item, i) => {
+    result.push(item);
+    if (low[i] !== undefined) result.push(low[i]);
+  });
+
+  return result;
+}
+
 function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   if (genres.length === 0) return null;
 
+  const ordered = zigzagOrder(genres);
+
   const W = 340;
   const H = 190;
-  const marginLeft = 6;
+  const marginLeft = 22;
   const marginRight = 6;
   const marginTop = 10;
   const marginBottom = 86;
@@ -137,13 +177,13 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   const plotH = H - marginTop - marginBottom;
   const plotBottom = marginTop + plotH;
 
-  const maxValue = Math.max(1, ...genres.map((g) => g.percent));
+  const maxValue = Math.max(1, ...ordered.map((g) => g.percent));
 
   const xAt = (i: number) =>
-    marginLeft + (genres.length === 1 ? plotW / 2 : (i / (genres.length - 1)) * plotW);
+    marginLeft + (ordered.length === 1 ? plotW / 2 : (i / (ordered.length - 1)) * plotW);
   const yAt = (value: number) => marginTop + plotH - (value / maxValue) * plotH;
 
-  const points = genres.map((g, i) => ({ x: xAt(i), y: yAt(g.percent) }));
+  const points = ordered.map((g, i) => ({ x: xAt(i), y: yAt(g.percent) }));
 
   const linePath = points
     .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
@@ -154,7 +194,7 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   // Los 3 puntos a resaltar, por valor (no por posición: pueden caer
   // en cualquier parte del eje X, no hace falta que queden juntos).
   const topIndexes = new Set(
-    [...genres]
+    ordered
       .map((g, i) => ({ i, percent: g.percent }))
       .sort((a, b) => b.percent - a.percent)
       .slice(0, 3)
@@ -168,9 +208,11 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
       aria-hidden="true"
     >
       <defs>
+        {/* Mismo naranja que el resto de gráficos de la web
+            (lib/summaryImage.ts, drawLineChart). */}
         <linearGradient id="genreMountainFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
+          <stop offset="0%" stopColor="#fb923c" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#fb923c" stopOpacity="0.02" />
         </linearGradient>
       </defs>
 
@@ -183,7 +225,7 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
         stroke="rgba(255,255,255,0.25)"
         strokeWidth={1}
       />
-      {genres.map((g, i) => (
+      {ordered.map((g, i) => (
         <text
           key={g.name}
           x={xAt(i)}
@@ -202,17 +244,17 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
       <path
         d={linePath}
         fill="none"
-        stroke="#93c5fd"
+        stroke="#fb923c"
         strokeWidth={2}
         strokeLinejoin="round"
       />
       {points.map((p, i) => (
         <circle
-          key={genres[i].name}
+          key={ordered[i].name}
           cx={p.x}
           cy={p.y}
           r={topIndexes.has(i) ? 4 : 2.5}
-          fill={topIndexes.has(i) ? "#fbbf24" : "#93c5fd"}
+          fill={topIndexes.has(i) ? "#ef4444" : "#fb923c"}
         />
       ))}
     </svg>
@@ -537,11 +579,13 @@ function buildSlides(
               {/* El gráfico de arriba ya trae TODOS los géneros en su
                   propio eje X (a petición explícita: "una línea
                   horizontal abajo donde se ven los géneros"), así que
-                  aquí abajo no hace falta repetirlos: solo un podio
-                  del top 3, más legible que las etiquetas giradas del
-                  eje para quien solo quiere el resumen rápido. */}
+                  aquí abajo no hace falta repetirlos: un podio más
+                  legible que las etiquetas giradas del eje, para quien
+                  solo quiere el resumen rápido. 5 en vez de 3 (a
+                  petición explícita: "pon algún género más... para
+                  que no esté tan vacío"). */}
               <div className="flex flex-col gap-1.5">
-                {[first, ...rest.slice(0, 2)].map((g, i) => (
+                {[first, ...rest.slice(0, 4)].map((g, i) => (
                   <div
                     key={g.name}
                     className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 ${
