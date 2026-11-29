@@ -10,11 +10,9 @@ import { useWrappedCastHighlights } from "@/hooks/useWrappedCastHighlights";
 import { track } from "@/lib/analytics";
 import { posterSource } from "@/lib/share";
 import { recordShareEvent } from "@/lib/supabase/achievements";
-import {
-  fetchCommunityCanonRanking,
-  fetchCommunityWrappedStats,
-  type CommunityCanonPick,
-  type CommunityWrappedStats,
+import type {
+  CommunityCanonPick,
+  CommunityWrappedStats,
 } from "@/lib/supabase/communityWrapped";
 import type { GenreShare } from "@/lib/wrapped";
 import { createWrappedShareImage } from "@/lib/wrappedShareImage";
@@ -1335,21 +1333,32 @@ export default function CommunityWrappedScreen({ year }: Props) {
     let cancelled = false;
 
     async function run() {
-      // En paralelo: El Canon se resuelve aparte (fetch a /api/canon +
-      // title_watch_counts, lib/supabase/communityWrapped.ts) porque no
-      // es una cifra agregada simple como el resto de fetchCommunityWrappedStats.
-      const [stats, canonTop] = await Promise.all([
-        fetchCommunityWrappedStats(year),
-        fetchCommunityCanonRanking(year),
-      ]);
+      // Todo el cálculo (8 consultas agregadas sobre TODA la tabla
+      // `watched` + El Canon de la comunidad) vive ahora en
+      // app/api/resumen-comunidad/route.ts, cacheado 10 minutos: antes
+      // esto se pedía en vivo a Supabase desde aquí mismo en CADA
+      // visita de CUALQUIERA a esta página pública sin login, lo que
+      // la hacía lenta de cargar. "year" sigue viniendo del backend
+      // (siempre "el año en curso", igual que calcula esta misma
+      // pantalla) para que la ruta pueda seguir siendo estática.
+      const response = await fetch("/api/resumen-comunidad");
+
+      const data: {
+        stats: CommunityWrappedStats | null;
+        canonTop: CommunityCanonPick[];
+      } = response.ok
+        ? await response.json()
+        : { stats: null, canonTop: [] };
 
       if (cancelled) return;
 
       setState(
-        stats ? { status: "ready", stats, canonTop } : { status: "empty" }
+        data.stats
+          ? { status: "ready", stats: data.stats, canonTop: data.canonTop }
+          : { status: "empty" }
       );
 
-      if (stats) track("summary_open", { screen: "wrapped_comunidad" });
+      if (data.stats) track("summary_open", { screen: "wrapped_comunidad" });
     }
 
     run();

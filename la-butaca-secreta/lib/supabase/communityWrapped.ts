@@ -1,8 +1,6 @@
-"use client";
-
-import { supabase } from "./client";
+import { supabaseRpc } from "./rest";
 import type { GenreShare } from "@/lib/wrapped";
-import type { CanonResult } from "@/lib/canon";
+import { resolveCanon } from "@/lib/canonServer";
 import {
   pickTrendyAndHiddenGem,
   type HiddenGemPick,
@@ -29,6 +27,16 @@ const MONTH_SHORT_NAMES = [
   "Ene", "Feb", "Mar", "Abr", "May", "Jun",
   "Jul", "Ago", "Sep", "Oct", "Nov", "Dic",
 ];
+
+// Segundos que se reutiliza la respuesta antes de volver a pedirla a
+// Supabase (igual patrón que FEED_REVALIDATE en lib/lists/server.ts):
+// /resumen-comunidad es pública, sin login, y agrega TODA la tabla
+// `watched` en 8 consultas distintas — sin caché, cada visita (de
+// cualquiera, moviéndose entre diapositivas o no) disparaba esas 8
+// consultas en vivo desde el navegador. Estas cifras no necesitan ser
+// al segundo: 10 minutos de margen es invisible para quien mira "el
+// año de toda la comunidad" y evita recalcularlas en cada visita.
+export const COMMUNITY_WRAPPED_REVALIDATE = 600;
 
 export type CommunityTopTitle = {
   tmdbId: number;
@@ -98,72 +106,108 @@ export type CommunityWrappedStats = {
 };
 
 /**
- * Resumen Anual de TODA la comunidad (no el de una cuenta): página
- * pública (/resumen-comunidad), sin login. Cada pieza viene de una
- * función de supabase/migrations/202611281930_wrapped_comunidad.sql
- * que solo agrega cifras (nunca filas por usuario) — mismo patrón de
- * seguridad que fetchMonthRank/fetchYearRank. `null` si no hay
- * supabase configurado, si la migración aún no se ha aplicado, o si
- * no hay ningún dato ese año: la página lo trata como "todavía no hay
- * nada que resumir", igual que el Resumen personal.
+ * Resumen Anual de TODA la comunidad (no el de una cuenta): se llama
+ * desde app/api/resumen-comunidad/route.ts (cacheado, ver
+ * COMMUNITY_WRAPPED_REVALIDATE más arriba), nunca directamente desde
+ * el navegador. Cada pieza viene de una función de supabase/migrations/
+ * 202611281930_wrapped_comunidad.sql que solo agrega cifras (nunca
+ * filas por usuario) — mismo patrón de seguridad que
+ * fetchMonthRank/fetchYearRank. `null` si no hay supabase configurado,
+ * si la migración aún no se ha aplicado, o si no hay ningún dato ese
+ * año: la página lo trata como "todavía no hay nada que resumir",
+ * igual que el Resumen personal.
  */
 export async function fetchCommunityWrappedStats(
   year: number
 ): Promise<CommunityWrappedStats | null> {
-  if (!supabase) return null;
-
   try {
     const [
-      totalsRes,
-      genresRes,
-      peakRes,
-      topTitleRes,
-      achievementsRes,
-      monthlyRes,
-      streakRes,
-      ratingsRes,
-      topTitlesRes,
-      topAchievementsRes,
+      totalsRows,
+      genresRows,
+      peakRows,
+      topTitleRows,
+      achievementsTotal,
+      monthlyRows,
+      streak,
+      ratingsRows,
+      topTitlesRows,
+      topAchievementsRows,
     ] = await Promise.all([
-      supabase
-        .rpc("community_year_stats", { p_year: year })
-        .single<{
+      supabaseRpc<
+        {
           total_watched: number;
           total_users: number;
           movie_count: number;
           series_count: number;
-        }>(),
-      supabase.rpc("community_top_genres", { p_year: year }),
-      supabase
-        .rpc("community_peak_day", { p_year: year })
-        .maybeSingle<{ seen_date: string; cnt: number }>(),
-      supabase
-        .rpc("community_top_title", { p_year: year })
-        .maybeSingle<{
+        }[]
+      >("community_year_stats", { p_year: year }, COMMUNITY_WRAPPED_REVALIDATE),
+      supabaseRpc<{ name: string; cnt: number }[]>(
+        "community_top_genres",
+        { p_year: year },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<{ seen_date: string; cnt: number }[]>(
+        "community_peak_day",
+        { p_year: year },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<
+        {
           tmdb_id: number;
           media_type: "movie" | "tv";
           title: string;
           poster_url: string | null;
           watcher_count: number;
-        }>(),
-      supabase.rpc("community_achievements_total"),
-      supabase.rpc("community_monthly_counts", { p_year: year }),
-      // Función escalar (returns integer), no una tabla: igual que
-      // community_achievements_total más abajo, sin .single() (eso es
-      // para aserciones de "una sola fila" sobre consultas de tabla).
-      supabase.rpc("community_longest_streak", { p_year: year }),
-      supabase.rpc("community_title_ratings", { p_year: year }),
-      supabase.rpc("community_top_titles", { p_year: year, p_limit: 50 }),
-      supabase.rpc("community_top_achievements", { p_limit: 5 }),
+        }[]
+      >("community_top_title", { p_year: year }, COMMUNITY_WRAPPED_REVALIDATE),
+      // Función escalar (returns integer), no una tabla: PostgREST
+      // (y por tanto supabaseRpc) devuelve el número suelto, sin
+      // envolverlo en una fila — igual que community_longest_streak
+      // más abajo.
+      supabaseRpc<number>(
+        "community_achievements_total",
+        {},
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<{ month: number; cnt: number }[]>(
+        "community_monthly_counts",
+        { p_year: year },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<number>(
+        "community_longest_streak",
+        { p_year: year },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<
+        {
+          tmdb_id: number;
+          media_type: "movie" | "tv";
+          title: string;
+          poster_url: string | null;
+          avg_rating: number;
+          watcher_count: number;
+        }[]
+      >("community_title_ratings", { p_year: year }, COMMUNITY_WRAPPED_REVALIDATE),
+      supabaseRpc<
+        { tmdb_id: number; media_type: "movie" | "tv"; title: string }[]
+      >(
+        "community_top_titles",
+        { p_year: year, p_limit: 50 },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
+      supabaseRpc<{ achievement_key: string; user_count: number }[]>(
+        "community_top_achievements",
+        { p_limit: 5 },
+        COMMUNITY_WRAPPED_REVALIDATE
+      ),
     ]);
 
-    if (totalsRes.error || !totalsRes.data) return null;
+    const totals = totalsRows?.[0];
 
-    const totals = totalsRes.data;
+    if (!totals || totals.total_watched === 0) return null;
 
-    if (totals.total_watched === 0) return null;
-
-    const genreRows: { name: string; cnt: number }[] = genresRes.data ?? [];
+    const genreRows = genresRows ?? [];
     const genreTotal = genreRows.reduce((sum, g) => sum + g.cnt, 0);
 
     const topGenres: GenreShare[] = genreRows.map((g) => ({
@@ -173,16 +217,18 @@ export async function fetchCommunityWrappedStats(
         genreTotal > 0 ? Math.round((g.cnt / genreTotal) * 100) : 0,
     }));
 
-    const peak = peakRes.data;
-    const topTitleRow = topTitleRes.data;
+    const peak = peakRows?.[0];
+    const topTitleRow = topTitleRows?.[0];
 
     const approxHours = Math.round(
       (totals.movie_count * AVG_MOVIE_MINUTES) / 60 +
         totals.series_count * AVG_SERIES_HOURS
     );
 
-    const monthlyRows: { month: number; cnt: number }[] = monthlyRes.data ?? [];
-    const monthlyByIndex = new Map(monthlyRows.map((r) => [r.month - 1, r.cnt]));
+    const monthlyRowsData = monthlyRows ?? [];
+    const monthlyByIndex = new Map(
+      monthlyRowsData.map((r) => [r.month - 1, r.cnt])
+    );
 
     const monthlyCounts: CommunityMonthCount[] = MONTH_SHORT_NAMES.map(
       (label, monthIndex) => ({
@@ -192,36 +238,23 @@ export async function fetchCommunityWrappedStats(
       })
     );
 
-    const ratingRows: {
-      tmdb_id: number;
-      media_type: "movie" | "tv";
-      title: string;
-      poster_url: string | null;
-      avg_rating: number;
-      watcher_count: number;
-    }[] = ratingsRes.data ?? [];
-
-    const ratingCandidates: TitleWithCount[] = ratingRows.map((r) => ({
-      tmdbId: r.tmdb_id,
-      mediaType: r.media_type,
-      title: r.title,
-      posterUrl: r.poster_url ?? undefined,
-      rating: r.avg_rating,
-      watcherCount: r.watcher_count,
-    }));
+    const ratingCandidates: TitleWithCount[] = (ratingsRows ?? []).map(
+      (r) => ({
+        tmdbId: r.tmdb_id,
+        mediaType: r.media_type,
+        title: r.title,
+        posterUrl: r.poster_url ?? undefined,
+        rating: r.avg_rating,
+        watcherCount: r.watcher_count,
+      })
+    );
 
     // Solo la joya oculta: lo "más trendy" ya lo cubre community_top_title
     // (el más visto de toda la comunidad), así que de
     // pickTrendyAndHiddenGem solo hace falta la otra mitad.
     const { hiddenGem } = pickTrendyAndHiddenGem(ratingCandidates);
 
-    const topTitlesRows: {
-      tmdb_id: number;
-      media_type: "movie" | "tv";
-      title: string;
-    }[] = topTitlesRes.data ?? [];
-
-    const topTitlesForCast = topTitlesRows.map((r) => ({
+    const topTitlesForCast = (topTitlesRows ?? []).map((r) => ({
       tmdbId: r.tmdb_id,
       mediaType: r.media_type,
       title: r.title,
@@ -235,9 +268,7 @@ export async function fetchCommunityWrappedStats(
       seriesCount: totals.series_count,
       approxHours,
       topGenres,
-      peakDay: peak
-        ? { date: peak.seen_date, count: peak.cnt }
-        : undefined,
+      peakDay: peak ? { date: peak.seen_date, count: peak.cnt } : undefined,
       topTitle: topTitleRow
         ? {
             tmdbId: topTitleRow.tmdb_id,
@@ -248,19 +279,13 @@ export async function fetchCommunityWrappedStats(
           }
         : undefined,
       achievementsTotalUnlocked:
-        typeof achievementsRes.data === "number" ? achievementsRes.data : 0,
-      topAchievements: (
-        (topAchievementsRes.data ?? []) as {
-          achievement_key: string;
-          user_count: number;
-        }[]
-      ).map((r) => ({
+        typeof achievementsTotal === "number" ? achievementsTotal : 0,
+      topAchievements: (topAchievementsRows ?? []).map((r) => ({
         name: achievementName(r.achievement_key),
         userCount: r.user_count,
       })),
       monthlyCounts,
-      longestStreak:
-        typeof streakRes.data === "number" ? streakRes.data : 0,
+      longestStreak: typeof streak === "number" ? streak : 0,
       hiddenGem,
       topTitlesForCast,
     };
@@ -274,43 +299,39 @@ export async function fetchCommunityWrappedStats(
 /**
  * "Las más vistas de esa lista" (El Canon, data/canon/canon250.ts),
  * a petición explícita del usuario: resuelve los 250 títulos contra
- * /api/canon (ya cacheado 24h, misma ruta que usa CanonScreen.tsx) y
- * cuenta, con title_watch_counts (supabase/resumen.sql, ahora también
- * concedida a "anon" para esta página pública), cuántas cuentas
- * distintas ha visto cada uno este año. Devuelve hasta `limit`,
- * de más a menos vistos, descartando los que nadie ha visto.
+ * TMDb (resolveCanon, lib/canonServer.ts — la misma función que usa
+ * app/api/canon/route.ts, llamada aquí directamente en vez de con un
+ * salto HTTP a esa ruta) y cuenta, con title_watch_counts (supabase/
+ * resumen.sql, concedida también a "anon" para esta página pública),
+ * cuántas cuentas distintas ha visto cada uno este año. Devuelve hasta
+ * `limit`, de más a menos vistos, descartando los que nadie ha visto.
  */
 export async function fetchCommunityCanonRanking(
   year: number,
   limit = 5
 ): Promise<CommunityCanonPick[]> {
-  if (!supabase) return [];
-
   try {
-    const response = await fetch("/api/canon");
-
-    if (!response.ok) return [];
-
-    const canon: CanonResult[] = await response.json();
+    const canon = await resolveCanon();
     const resolved = canon.filter(
-      (c): c is CanonResult & { tmdbId: number } => c.tmdbId !== null
+      (c): c is typeof c & { tmdbId: number } => c.tmdbId !== null
     );
 
     if (resolved.length === 0) return [];
 
-    const { data, error } = await supabase.rpc("title_watch_counts", {
-      p_tmdb_ids: resolved.map((c) => c.tmdbId),
-      p_media_types: resolved.map(() => "movie"),
-      p_year: year,
-    });
+    const data = await supabaseRpc<{ tmdb_id: number; watcher_count: number }[]>(
+      "title_watch_counts",
+      {
+        p_tmdb_ids: resolved.map((c) => c.tmdbId),
+        p_media_types: resolved.map(() => "movie"),
+        p_year: year,
+      },
+      COMMUNITY_WRAPPED_REVALIDATE
+    );
 
-    if (error || !data) return [];
+    if (!data) return [];
 
     const countByTmdbId = new Map<number, number>(
-      (data as { tmdb_id: number; watcher_count: number }[]).map((row) => [
-        row.tmdb_id,
-        row.watcher_count,
-      ])
+      data.map((row) => [row.tmdb_id, row.watcher_count])
     );
 
     return resolved
