@@ -545,3 +545,34 @@ export function ChristmasTreeIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+// Flecha para controles de "anterior/siguiente" (p. ej. el Resumen de
+// la comunidad: "no se ven las flechitas para pasar en los
+// laterales" — las zonas de toque de los lados eran invisibles del
+// todo, solo un texto de ayuda en la primera pantalla las insinuaba).
+// `direction` evita duplicar el icono para cada sentido: por defecto
+// mira a la izquierda, "right" la espeja con un `scale-x-[-1]`.
+export function ChevronIcon({
+  size = 16,
+  className,
+  direction = "left",
+}: IconProps & { direction?: "left" | "right" }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={direction === "right" ? `scale-x-[-1] ${className ?? ""}` : className}
+    >
+      <path
+        d="M15 5l-7 7 7 7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

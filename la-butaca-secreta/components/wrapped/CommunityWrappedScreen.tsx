@@ -18,6 +18,7 @@ import type { GenreShare } from "@/lib/wrapped";
 import { createWrappedShareImage } from "@/lib/wrappedShareImage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import {
+  ChevronIcon,
   FireIcon,
   GemIcon,
   PersonIcon,
@@ -1418,7 +1419,22 @@ export default function CommunityWrappedScreen({ year }: Props) {
             del contenido por igual. */}
         <GiftWrapLayer wrap={currentWrap} />
 
-        <div className="relative z-10 shrink-0 px-5 pt-5">
+        {/* "La X y el compartir del wrapped no funcionan": la X y el
+            botón de compartir van posicionados "absolute" dentro de
+            esta cabecera, a top-9 (36px) — más abajo de lo que esta
+            caja ocupa de verdad (solo tiene contenido en flujo normal
+            cuando se ve la barra de progreso, unos pocos px con
+            px-5 pt-5), así que de hecho "sobresalen" por debajo de su
+            propia caja. El panel de contenido de debajo es un hermano
+            posterior con el MISMO z-10 (su propio contexto de
+            apilamiento, ya que también es "relative"): en un empate de
+            z-index entre hermanos, pinta encima el que va después en
+            el DOM, así que ese panel se comía los clics de los
+            botones aunque se vieran "por encima" a simple vista. Con
+            z-20 aquí (más que el z-10 del panel de contenido) esta
+            cabecera entera, botones incluidos, queda siempre por
+            encima, sin más */}
+        <div className="relative z-20 shrink-0 px-5 pt-5">
           {ready && (
             <div className="flex gap-1.5">
               {Array.from({ length: total }).map((_, i) => (
@@ -1490,16 +1506,34 @@ export default function CommunityWrappedScreen({ year }: Props) {
                   type="button"
                   aria-label="Pantalla anterior"
                   onClick={() => go(-1)}
-                  className="absolute inset-y-0 left-0 z-20 w-1/3"
-                />
+                  className="absolute inset-y-0 left-0 z-20 flex w-1/3 items-center justify-start pl-2"
+                >
+                  {/* "No se ven las flechitas para pasar en los
+                      laterales": la zona de toque ocupaba un tercio de
+                      cada lado pero era invisible del todo, solo con
+                      aria-label. Flecha a baja opacidad para que se
+                      note que hay algo ahí sin competir con el
+                      contenido de la diapositiva. */}
+                  <ChevronIcon
+                    direction="left"
+                    size={22}
+                    className="text-white/40 drop-shadow"
+                  />
+                </button>
               )}
               {index < total - 1 && (
                 <button
                   type="button"
                   aria-label="Siguiente pantalla"
                   onClick={() => go(1)}
-                  className="absolute inset-y-0 right-0 z-20 w-1/3"
-                />
+                  className="absolute inset-y-0 right-0 z-20 flex w-1/3 items-center justify-end pr-2"
+                >
+                  <ChevronIcon
+                    direction="right"
+                    size={22}
+                    className="text-white/40 drop-shadow"
+                  />
+                </button>
               )}
             </>
           )}
