@@ -134,9 +134,17 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
  * 3. "Mezcla los valores para que haya distintos picos, no una
  *    línea": antes los géneros iban en orden estricto de más a menos
  *    visto, así que la curva era una simple rampa descendente (una
- *    sola "colina"). Ahora se intercalan (ver `zigzagOrder` más
- *    abajo) para que el perfil tenga varios picos y valles, como una
- *    cordillera de verdad — sin perder qué género es cada punto, la
+ *    sola "colina"). Primer intento: intercalar alto/bajo uno a uno,
+ *    pero a petición explícita ("ordénalos de forma orgánica, que no
+ *    parezca una sierra: un pico, luego un llano, un poco de curva,
+ *    otro pico") eso quedaba demasiado regular — alternar CADA punto
+ *    produce justo el efecto de dientes de sierra que no se quería.
+ *    `organicOrder` (más abajo) reparte en BLOQUES de tamaño variable
+ *    en vez de uno a uno: un bloque de 1 (un pico suelto), luego un
+ *    bloque de 3-4 de los valores más bajos (un llano: como suelen
+ *    estar muy juntos entre sí, se ven casi planos), luego un bloque
+ *    de 2 del extremo alto (una pequeña curva ascendente/descendente),
+ *    y así sucesivamente — sin perder qué género es cada punto, la
  *    etiqueta del eje X sigue yendo justo debajo de su propio punto.
  * 4. "Pon algún género más en las barras para que no esté tan
  *    vacío": ver `slides` más abajo, donde ahora el podio bajo el
@@ -147,16 +155,44 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
  * no salgan deformadas: el ancho se ajusta a la tarjeta y el alto
  * sigue la misma proporción siempre.
  */
-function zigzagOrder<T>(rankedDesc: T[]): T[] {
-  const half = Math.ceil(rankedDesc.length / 2);
-  const high = rankedDesc.slice(0, half);
-  const low = rankedDesc.slice(half);
+function organicOrder<T>(rankedDesc: T[]): T[] {
+  const n = rankedDesc.length;
+
+  if (n <= 2) return rankedDesc;
+
+  // Tamaños de bloque variados a propósito (ni todos iguales ni
+  // estrictamente 1 a 1): así un bloque puede ser un pico suelto y el
+  // siguiente un tramo más largo y llano, en vez de un diente de
+  // sierra perfectamente regular.
+  const CHUNK_SIZES = [1, 3, 2, 4, 1, 2, 3];
+
+  let hi = 0;
+  let lo = n - 1;
+  let fromHigh = true;
+  let chunkIndex = 0;
   const result: T[] = [];
 
-  high.forEach((item, i) => {
-    result.push(item);
-    if (low[i] !== undefined) result.push(low[i]);
-  });
+  while (hi <= lo) {
+    const size = CHUNK_SIZES[chunkIndex % CHUNK_SIZES.length];
+
+    chunkIndex++;
+
+    for (let taken = 0; taken < size && hi <= lo; taken++) {
+      if (fromHigh) {
+        result.push(rankedDesc[hi]);
+        hi++;
+      } else {
+        // Se recorre el extremo bajo de atrás hacia delante (del
+        // valor más pequeño hacia arriba), así que dentro de este
+        // bloque los valores van subiendo poco a poco: la "curva"
+        // suave que pedía, no otro escalón brusco.
+        result.push(rankedDesc[lo]);
+        lo--;
+      }
+    }
+
+    fromHigh = !fromHigh;
+  }
 
   return result;
 }
@@ -164,7 +200,7 @@ function zigzagOrder<T>(rankedDesc: T[]): T[] {
 function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   if (genres.length === 0) return null;
 
-  const ordered = zigzagOrder(genres);
+  const ordered = organicOrder(genres);
 
   const W = 340;
   const H = 190;
