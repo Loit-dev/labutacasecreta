@@ -101,15 +101,22 @@ const GIFT_WRAPS: Record<string, PaperScheme> = {
  * Cuarta ronda (a petición explícita, "sabes cómo se hace una
  * gráfica: una línea horizontal abajo donde se ven los géneros, una
  * vertical con los valores y luego una línea que va marcando los
- * valores de cada género"): ejes de verdad, no solo una curva suelta.
+ * valores de cada género"): eje X de verdad, no solo una curva suelta.
  * - Eje X (horizontal, abajo): un género por punto, con su nombre
  *   como etiqueta, inclinado (si no, con 15-20 géneros reales se
  *   solapan los nombres).
- * - Eje Y (vertical, izquierda): el "% de vistas" de cada género,
- *   con marcas en 0 / mitad / máximo.
  * - La línea: recta entre cada punto consecutivo (no la curva suave
  *   de la versión anterior), con el área bajo ella muy tenue, igual
  *   que antes.
+ *
+ * Quinta ronda (a petición explícita, "puedes quitar el vertical, el
+ * número exacto no nos interesa en el gráfico, simplemente saber los
+ * 3 más altos, que no hace falta que estén juntos"): se quita el eje
+ * Y (líneas de valor exacto) — la altura relativa de la curva ya
+ * comunica quién va primero sin necesidad de leer un número — y en
+ * su lugar los 3 puntos más altos se resaltan directamente sobre la
+ * curva (más grandes, en ámbar), sea cual sea su posición en el eje
+ * X (no tienen por qué quedar unos al lado de otros).
  *
  * Se escala con `viewBox` sin `preserveAspectRatio="none"` (a
  * diferencia de la versión anterior) para que las etiquetas giradas
@@ -120,8 +127,8 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   if (genres.length === 0) return null;
 
   const W = 340;
-  const H = 210;
-  const marginLeft = 30;
+  const H = 190;
+  const marginLeft = 6;
   const marginRight = 6;
   const marginTop = 10;
   const marginBottom = 86;
@@ -130,14 +137,11 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
   const plotH = H - marginTop - marginBottom;
   const plotBottom = marginTop + plotH;
 
-  const maxValue = Math.max(...genres.map((g) => g.percent));
-  // "Techo" redondeado hacia arriba para que las marcas del eje Y no
-  // sean decimales raros (p. ej. máximo real 23.4% → techo 24%).
-  const niceMax = Math.max(1, Math.ceil(maxValue));
+  const maxValue = Math.max(1, ...genres.map((g) => g.percent));
 
   const xAt = (i: number) =>
     marginLeft + (genres.length === 1 ? plotW / 2 : (i / (genres.length - 1)) * plotW);
-  const yAt = (value: number) => marginTop + plotH - (value / niceMax) * plotH;
+  const yAt = (value: number) => marginTop + plotH - (value / maxValue) * plotH;
 
   const points = genres.map((g, i) => ({ x: xAt(i), y: yAt(g.percent) }));
 
@@ -147,7 +151,15 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
 
   const areaPath = `${linePath} L ${points[points.length - 1].x} ${plotBottom} L ${points[0].x} ${plotBottom} Z`;
 
-  const yTicks = [0, niceMax / 2, niceMax];
+  // Los 3 puntos a resaltar, por valor (no por posición: pueden caer
+  // en cualquier parte del eje X, no hace falta que queden juntos).
+  const topIndexes = new Set(
+    [...genres]
+      .map((g, i) => ({ i, percent: g.percent }))
+      .sort((a, b) => b.percent - a.percent)
+      .slice(0, 3)
+      .map(({ i }) => i)
+  );
 
   return (
     <svg
@@ -161,37 +173,6 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
           <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.02" />
         </linearGradient>
       </defs>
-
-      {/* Eje Y: línea vertical + marcas de valor */}
-      <line
-        x1={marginLeft}
-        y1={marginTop}
-        x2={marginLeft}
-        y2={plotBottom}
-        stroke="rgba(255,255,255,0.25)"
-        strokeWidth={1}
-      />
-      {yTicks.map((tick) => (
-        <g key={tick}>
-          <line
-            x1={marginLeft - 3}
-            y1={yAt(tick)}
-            x2={marginLeft}
-            y2={yAt(tick)}
-            stroke="rgba(255,255,255,0.25)"
-            strokeWidth={1}
-          />
-          <text
-            x={marginLeft - 6}
-            y={yAt(tick) + 3}
-            textAnchor="end"
-            fontSize={8}
-            fill="#a1a1aa"
-          >
-            {Math.round(tick)}%
-          </text>
-        </g>
-      ))}
 
       {/* Eje X: línea horizontal + un nombre de género por punto */}
       <line
@@ -226,7 +207,13 @@ function GenreMountainChart({ genres }: { genres: GenreShare[] }) {
         strokeLinejoin="round"
       />
       {points.map((p, i) => (
-        <circle key={genres[i].name} cx={p.x} cy={p.y} r={2.5} fill="#93c5fd" />
+        <circle
+          key={genres[i].name}
+          cx={p.x}
+          cy={p.y}
+          r={topIndexes.has(i) ? 4 : 2.5}
+          fill={topIndexes.has(i) ? "#fbbf24" : "#93c5fd"}
+        />
       ))}
     </svg>
   );
