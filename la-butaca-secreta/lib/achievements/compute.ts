@@ -67,6 +67,19 @@ export type AchievementsInput = {
    * películas vistas), no aquí: esta función sigue sin tocar fetch.
    */
   canonCount?: number;
+  /**
+   * tmdbId de las películas de la lista oficial "Clásicos navideños"
+   * (data/christmas/christmasMovies.ts) ya resueltas contra TMDb, para
+   * el logro estacional "Navideño" — a petición explícita ("únelos"):
+   * antes ese logro solo reconocía los 11 títulos sueltos y
+   * cableados de christmasTitles.ts; ahora, además, cualquiera de los
+   * 40 de la lista oficial cuenta igual. Se calcula fuera (fetch a
+   * /api/navidad), no aquí, mismo motivo que canonCount. Opcional y en
+   * UNIÓN con christmasTitles.ts (nunca en su lugar): si esta lista
+   * tarda en cargar o falla, el logro sigue reconociendo al menos los
+   * 11 de siempre.
+   */
+  christmasTmdbIds?: Set<number>;
   now?: Date;
 };
 
@@ -267,7 +280,16 @@ export function computeAchievements(input: AchievementsInput): AchievementsState
       if (!isWithinWindow(seenAt, s.window)) return false;
 
       if (s.requiresKnownTitles) {
-        return isKnownChristmasTitle(row.tmdbId, row.mediaType);
+        if (isKnownChristmasTitle(row.tmdbId, row.mediaType)) return true;
+
+        // Unión con la lista oficial (ver christmasTmdbIds más arriba):
+        // esa lista es solo de películas (igual que El Canon), así que
+        // una serie nunca cuenta por aquí, aunque sí puede por la lista
+        // corta de christmasTitles.ts (comprobada justo arriba).
+        return (
+          row.mediaType === "movie" &&
+          (input.christmasTmdbIds?.has(row.tmdbId) ?? false)
+        );
       }
 
       return s.genre ? row.genres.includes(s.genre) : true;

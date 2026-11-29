@@ -23,6 +23,7 @@ import { fetchWatchedHistory } from "@/lib/supabase/summary";
 import { countRejected } from "@/lib/rejected";
 import { readList } from "@/lib/watchlist";
 import type { CanonResult } from "@/lib/canon";
+import type { ChristmasResult } from "@/lib/christmas";
 import { useAuth } from "./useAuth";
 
 export type UnlockedLevel = { key: string; level: number };
@@ -71,6 +72,7 @@ export function useAchievements(): AchievementsResult {
       shareEventsCount,
       storedLevels,
       canonItems,
+      christmasItems,
     ] = await Promise.all([
       fetchAchievementWatchedRows(userId),
       fetchWatchedHistory(userId),
@@ -80,6 +82,9 @@ export function useAchievements(): AchievementsResult {
       fetchShareEventsCount(userId),
       fetchStoredAchievementLevels(userId),
       fetch("/api/canon").then((r) => (r.ok ? r.json() : [])) as Promise<CanonResult[]>,
+      fetch("/api/navidad").then((r) => (r.ok ? r.json() : [])) as Promise<
+        ChristmasResult[]
+      >,
     ]);
 
     if (cancelledRef.current) return;
@@ -98,6 +103,20 @@ export function useAchievements(): AchievementsResult {
       (item) => item.tmdbId !== null && watchedMovieIds.has(item.tmdbId)
     ).length;
 
+    // "Clásicos navideños" vive en data/christmas/christmasMovies.ts,
+    // resuelta contra TMDb por /api/navidad (cacheado 24h): a petición
+    // explícita ("únelos"), el logro estacional "Navideño" ahora
+    // también reconoce cualquiera de estos 40 títulos, no solo los 11
+    // sueltos y cableados de lib/achievements/christmasTitles.ts (esa
+    // lista corta se sigue comprobando además, no en su lugar — ver
+    // compute.ts). Aquí solo hace falta el conjunto de ids resueltos,
+    // no una intersección con lo visto: eso ya lo hace compute.ts.
+    const christmasTmdbIds = new Set(
+      christmasItems
+        .map((item) => item.tmdbId)
+        .filter((id): id is number => id !== null)
+    );
+
     const computed = computeAchievements({
       watched: achievementRows,
       friendsCount: social.friends,
@@ -111,6 +130,7 @@ export function useAchievements(): AchievementsResult {
       savedCount: readList().length,
       discardedCount: countRejected(),
       canonCount,
+      christmasTmdbIds,
     });
 
     const newLevels = diffNewLevels(computed, storedLevels);

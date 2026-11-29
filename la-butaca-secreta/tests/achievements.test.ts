@@ -244,6 +244,71 @@ describe("computeAchievements", () => {
 
     assert.equal(navideno.seasonal.find((s) => s.key === "navideno")?.unlocked, true);
   });
+
+  test("Navideño también reconoce la lista oficial de Clásicos navideños, en unión con la corta de siempre", () => {
+    const now = new Date("2026-12-10T12:00:00.000Z");
+
+    // Un tmdbId que NO está en la lista corta y cableada de
+    // christmasTitles.ts, pero sí en christmasTmdbIds (simula un
+    // título resuelto por /api/navidad, data/christmas/christmasMovies.ts).
+    const soloEnListaOficial = computeAchievements({
+      watched: [row({ tmdbId: 42424242, seenAt: "2026-12-05T12:00:00.000Z" })],
+      friendsCount: 0,
+      compatibleFriendsCount: 0,
+      listsCount: 0,
+      recommendationsSentCount: 0,
+      shareEventsCount: 0,
+      christmasTmdbIds: new Set([42424242]),
+      now,
+    });
+
+    assert.equal(
+      soloEnListaOficial.seasonal.find((s) => s.key === "navideno")?.unlocked,
+      true
+    );
+
+    // Sin pasar christmasTmdbIds (o sin que contenga ese id), sigue sin
+    // desbloquear: la unión no inventa coincidencias.
+    const sinListaOficial = computeAchievements({
+      watched: [row({ tmdbId: 42424242, seenAt: "2026-12-05T12:00:00.000Z" })],
+      friendsCount: 0,
+      compatibleFriendsCount: 0,
+      listsCount: 0,
+      recommendationsSentCount: 0,
+      shareEventsCount: 0,
+      now,
+    });
+
+    assert.equal(
+      sinListaOficial.seasonal.find((s) => s.key === "navideno")?.unlocked,
+      false
+    );
+
+    // Una serie (mediaType "tv") con ese mismo id NO cuenta por la
+    // lista oficial (es solo de películas, igual que El Canon) —
+    // aunque sí seguiría contando si estuviera en la lista corta.
+    const serieNoCuenta = computeAchievements({
+      watched: [
+        row({
+          tmdbId: 42424242,
+          mediaType: "tv",
+          seenAt: "2026-12-05T12:00:00.000Z",
+        }),
+      ],
+      friendsCount: 0,
+      compatibleFriendsCount: 0,
+      listsCount: 0,
+      recommendationsSentCount: 0,
+      shareEventsCount: 0,
+      christmasTmdbIds: new Set([42424242]),
+      now,
+    });
+
+    assert.equal(
+      serieNoCuenta.seasonal.find((s) => s.key === "navideno")?.unlocked,
+      false
+    );
+  });
 });
 
 describe("diffNewLevels", () => {
