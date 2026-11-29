@@ -109,6 +109,48 @@ export type WrappedShareOptions = {
   personPhotos?: (DrawableImage | null)[];
 };
 
+/**
+ * Misma función que en CommunityWrappedScreen.tsx (duplicada, no
+ * importada: ese archivo es de componente de React/SVG y este es
+ * canvas 2D puro, sin nada en común que merezca extraerse). Reparte
+ * en bloques de tamaño variable en vez de alternar punto a punto, así
+ * la curva mezcla picos sueltos, tramos llanos y curvas de distinta
+ * longitud en vez de un zigzag regular en sierra.
+ */
+function organicOrder<T>(rankedDesc: T[]): T[] {
+  const n = rankedDesc.length;
+
+  if (n <= 2) return rankedDesc;
+
+  const CHUNK_SIZES = [1, 3, 2, 4, 1, 2, 3];
+
+  let hi = 0;
+  let lo = n - 1;
+  let fromHigh = true;
+  let chunkIndex = 0;
+  const result: T[] = [];
+
+  while (hi <= lo) {
+    const size = CHUNK_SIZES[chunkIndex % CHUNK_SIZES.length];
+
+    chunkIndex++;
+
+    for (let taken = 0; taken < size && hi <= lo; taken++) {
+      if (fromHigh) {
+        result.push(rankedDesc[hi]);
+        hi++;
+      } else {
+        result.push(rankedDesc[lo]);
+        lo--;
+      }
+    }
+
+    fromHigh = !fromHigh;
+  }
+
+  return result;
+}
+
 function roundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -482,14 +524,23 @@ export function drawWrappedShareImage(
   }
 
   // ---------- Gráfico de "montañas": TODOS los géneros ----------
-  // Misma curva Bézier suave que GenreMountainChart (CommunityWrappedScreen.tsx),
-  // trasladada a canvas 2D en vez de SVG — mismo cálculo de puntos,
-  // solo cambia cómo se dibuja la línea.
-  const genreMountain = options.genreMountain ?? [];
+  // Mismo gráfico que GenreMountainChart (CommunityWrappedScreen.tsx),
+  // trasladado a canvas 2D en vez de SVG — no se había actualizado
+  // junto con la pantalla en vivo, así que llevaba la versión antigua
+  // (curva Bézier, azul, orden estricto de más a menos, sin eje X) de
+  // antes de los últimos ajustes pedidos. Ahora coincide: línea recta
+  // (no curva), eje X con el nombre de cada género debajo de su punto,
+  // naranja/rojo en vez de azul/ámbar, y orden `organicOrder` (picos
+  // sueltos, tramos llanos, curvas de distinta longitud — no un
+  // zigzag regular en sierra).
+  const genreMountain = organicOrder(options.genreMountain ?? []);
 
   if (genreMountain.length > 0) {
     const mountainTop = chartBottom + 56;
     const mountainH = 220;
+    // Debajo de la curva: eje X + nombres de género girados. A más
+    // géneros, nombres más apretados, pero siempre el mismo ángulo.
+    const axisLabelH = 170;
     const maxCount = Math.max(...genreMountain.map((g) => g.count), 1);
 
     ctx.textAlign = "center";
@@ -514,29 +565,22 @@ export function drawWrappedShareImage(
       return { x, y };
     });
 
+    const axisY = mountainTop + mountainH;
+
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
     points.forEach((p, i) => {
       if (i === 0) return;
-
-      const prev = points[i - 1];
-      const cx = (prev.x + p.x) / 2;
-
-      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+      ctx.lineTo(p.x, p.y);
     });
 
-    const areaGradient = ctx.createLinearGradient(
-      0,
-      mountainTop,
-      0,
-      mountainTop + mountainH
-    );
+    const areaGradient = ctx.createLinearGradient(0, mountainTop, 0, axisY);
 
-    areaGradient.addColorStop(0, "rgba(96,165,250,0.55)");
-    areaGradient.addColorStop(1, "rgba(96,165,250,0.02)");
+    areaGradient.addColorStop(0, "rgba(251,146,60,0.4)");
+    areaGradient.addColorStop(1, "rgba(251,146,60,0.02)");
 
-    ctx.lineTo(points[points.length - 1].x, mountainTop + mountainH);
-    ctx.lineTo(points[0].x, mountainTop + mountainH);
+    ctx.lineTo(points[points.length - 1].x, axisY);
+    ctx.lineTo(points[0].x, axisY);
     ctx.closePath();
     ctx.fillStyle = areaGradient;
     ctx.fill();
@@ -545,69 +589,56 @@ export function drawWrappedShareImage(
     ctx.moveTo(points[0].x, points[0].y);
     points.forEach((p, i) => {
       if (i === 0) return;
-
-      const prev = points[i - 1];
-      const cx = (prev.x + p.x) / 2;
-
-      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+      ctx.lineTo(p.x, p.y);
     });
-    ctx.strokeStyle = "#93c5fd";
+    ctx.strokeStyle = "#fb923c";
     ctx.lineWidth = 5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.stroke();
 
-    // "No se ven vien los generos en el grafico... deberia aparecer
-    // mas": top 3 por nº de visionados, cada uno en su propia fila, a
-    // una altura FIJA desde arriba del gráfico (no relativa a la
-    // propia curva) — con cuentas parecidas los puntos del top 3 ya
-    // salen a alturas muy próximas entre sí, así que restarle un hueco
-    // fijo a cada punto (en vez de fijar la fila desde arriba) también
-    // podía acabar solapando. Fijas desde arriba, las 3 quedan siempre
-    // en su propia línea, estén los puntos donde estén.
-    const topRanked = genreMountain
-      .map((_, i) => i)
-      .sort((a, b) => genreMountain[b].count - genreMountain[a].count)
-      .slice(0, 3);
-    const topLabeled = new Set(topRanked);
+    // Eje X: línea horizontal + un nombre de género por punto, girado
+    // (si no, con 15-20 géneros reales los nombres se solapan).
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gridX, axisY);
+    ctx.lineTo(gridX + gridW, axisY);
+    ctx.stroke();
 
-    const labelRows = new Map<number, number>();
-
-    topRanked.forEach((i, rank) => {
-      labelRows.set(i, mountainTop + 20 + rank * 30);
+    ctx.font = `700 17px ${font}`;
+    ctx.fillStyle = "#cbd5e1";
+    points.forEach((p, i) => {
+      ctx.save();
+      ctx.translate(p.x, axisY + 14);
+      ctx.rotate((-60 * Math.PI) / 180);
+      ctx.textAlign = "right";
+      ctx.fillText(genreMountain[i].name, 0, 0);
+      ctx.restore();
     });
 
+    // Los 3 puntos más altos por valor se resaltan en rojo, sea cual
+    // sea su posición en el eje X (no hace falta que queden juntos).
+    const topIndexes = new Set(
+      genreMountain
+        .map((g, i) => ({ i, count: g.count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3)
+        .map(({ i }) => i)
+    );
+
     points.forEach((p, i) => {
-      const isTop = topLabeled.has(i);
+      const isTop = topIndexes.has(i);
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, isTop ? 9 : 5, 0, Math.PI * 2);
-      ctx.fillStyle = isTop ? "#fbbf24" : "#93c5fd";
+      ctx.fillStyle = isTop ? "#ef4444" : "#fb923c";
       ctx.fill();
-    });
-
-    ctx.fillStyle = "#fde68a";
-    ctx.font = `800 26px ${font}`;
-
-    points.forEach((p, i) => {
-      const row = labelRows.get(i);
-
-      if (row === undefined) return;
-
-      const isFirst = i === 0;
-      const isLast = i === points.length - 1;
-
-      ctx.textAlign = isFirst ? "left" : isLast ? "right" : "center";
-      ctx.fillText(
-        genreMountain[i].name,
-        p.x + (isFirst ? 16 : isLast ? -16 : 0),
-        row
-      );
     });
 
     ctx.textAlign = "center";
 
-    chartBottom = mountainTop + mountainH + 20;
+    chartBottom = axisY + axisLabelH;
   }
 
   // ---------- Medallas de logros destacados ----------
