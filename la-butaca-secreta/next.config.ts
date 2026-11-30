@@ -57,6 +57,20 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    // Los archivos de /public se sirven sin ningún Cache-Control propio
+    // (Next.js los deja en "public, max-age=0, must-revalidate" por
+    // defecto), así que el navegador revalida con el servidor en cada
+    // carga aunque el archivo no haya cambiado nunca: una ida y vuelta
+    // (304) que no hace falta. Son todos binarios estáticos de verdad
+    // (pósters de fondo, logo, iconos de instalación) que no se
+    // actualizan in-place con el mismo nombre, así que cachearlos un año
+    // como inmutables es seguro; si algún día se reemplaza uno, basta
+    // con cambiarle el nombre de archivo (igual que un asset con hash).
+    const immutableAsset = {
+      key: "Cache-Control",
+      value: "public, max-age=31536000, immutable",
+    };
+
     return [
       {
         source: "/:path*",
@@ -79,6 +93,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      { source: "/posters/:path*", headers: [immutableAsset] },
+      { source: "/share/:path*", headers: [immutableAsset] },
+      { source: "/icons/:path*", headers: [immutableAsset] },
+      { source: "/Logo.png", headers: [immutableAsset] },
+      { source: "/butaca-icon.png", headers: [immutableAsset] },
+      { source: "/logito.png", headers: [immutableAsset] },
+      { source: "/minilogo2.png", headers: [immutableAsset] },
+      { source: "/tmdb-logo.svg", headers: [immutableAsset] },
+      { source: "/placeholder-poster.svg", headers: [immutableAsset] },
     ];
   },
 };

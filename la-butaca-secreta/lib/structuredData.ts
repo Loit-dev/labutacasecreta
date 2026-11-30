@@ -91,6 +91,27 @@ export function titleStructuredData(
 }
 
 /**
+ * JSON-LD Person para /actor/[id] y /director/[id]: mismo objetivo que
+ * titleStructuredData pero para fichas de persona. `jobTitle` distingue
+ * ambas rutas (un mismo id de TMDb puede tener página de actor y de
+ * director si la persona hace ambas cosas).
+ */
+export function personStructuredData(
+  person: { id: number; name: string; photo: string | null },
+  jobTitle: "Actor" | "Director",
+  url: string
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: person.name,
+    url: `${SITE_URL}${url}`,
+    image: person.photo || undefined,
+    jobTitle,
+  };
+}
+
+/**
  * JSON-LD BreadcrumbList: ayuda a Google a entender la jerarquía del
  * sitio (y a veces sustituye la URL en el SERP por la ruta de
  * migas). `items` va de la raíz a la página actual, sin incluir el

@@ -402,7 +402,7 @@ function FriendsContent({
                   </div>
                   {posterUrl && (
                     <div className="relative h-12 w-[34px] shrink-0 overflow-hidden rounded bg-zinc-800">
-                      <Image src={posterUrl} alt="" fill className="object-cover" />
+                      <Image src={posterUrl} alt="" fill sizes="34px" className="object-cover" />
                     </div>
                   )}
                 </Link>

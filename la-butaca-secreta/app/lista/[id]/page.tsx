@@ -4,15 +4,21 @@ import { notFound } from "next/navigation";
 import ListPage from "@/components/lists/ListPage";
 import PosterWall from "@/components/layout/PosterWall";
 import TopBar from "@/components/layout/TopBar";
+import { resolveCanon } from "@/lib/canonServer";
+import { resolveNavidad } from "@/lib/christmasServer";
 import { fetchUserListPage } from "@/lib/lists/server";
 import {
   OFFICIAL_LISTS,
+  fromCanon,
   fromListItems,
+  fromNavidad,
   isListKey,
   isOfficialKey,
   itemsLabel,
+  type Poster,
 } from "@/lib/lists/shared";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { jsonLdScript } from "@/lib/structuredData";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,15 +59,62 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
+/**
+ * JSON-LD ItemList para las listas oficiales ("El Canon", "Clásicos
+ * navideños"): así Google ve de entrada los títulos que contiene la
+ * lista, no solo "aquí hay una lista" — más relevante para una página
+ * cuyo contenido entero es, precisamente, esa enumeración curada.
+ * Solo entra el subconjunto con tmdbId resuelto (tiene ficha propia a
+ * la que enlazar); los que aún no resuelven no aportan nada al marcado.
+ */
+function listItemListStructuredData(name: string, posters: Poster[]) {
+  const withHref = posters.filter((poster) => poster.href);
+
+  if (withHref.length === 0) return null;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: withHref.map((poster, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: poster.title,
+      url: `${SITE_URL}${poster.href}`,
+    })),
+  };
+}
+
 export default async function ListaPage({ params }: Params) {
   const { id } = await params;
 
   if (!isListKey(id)) notFound();
 
   let body: React.ReactNode;
+  let itemListJsonLd: ReturnType<typeof listItemListStructuredData> = null;
 
   if (isOfficialKey(id)) {
     const official = OFFICIAL_LISTS[id];
+
+    // "top" sigue cargándose en el cliente (datos de la comunidad en
+    // vivo); canon/navidad son editoriales y apenas cambian, así que
+    // se resuelven aquí y van ya en el primer HTML — sin esto, un
+    // rastreador que no ejecute JS veía la página vacía, y cualquier
+    // visitante esperaba a un fetch extra para ver los pósters.
+    let initialPosters: Poster[] | null = null;
+
+    if (id === "canon") {
+      initialPosters = fromCanon(await resolveCanon());
+    } else if (id === "navidad") {
+      initialPosters = fromNavidad(await resolveNavidad());
+    }
+
+    if (initialPosters) {
+      itemListJsonLd = listItemListStructuredData(
+        official.title,
+        initialPosters
+      );
+    }
 
     body = (
       <ListPage
@@ -70,7 +123,7 @@ export default async function ListaPage({ params }: Params) {
         author="Oficial"
         official
         description={official.description}
-        initialPosters={null}
+        initialPosters={initialPosters}
       />
     );
   } else {
@@ -94,6 +147,13 @@ export default async function ListaPage({ params }: Params) {
 
   return (
     <>
+      {itemListJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }}
+        />
+      )}
+
       <PosterWall />
 
       <TopBar />

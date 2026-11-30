@@ -73,7 +73,7 @@ export default function FeedGroupDialog({ name, group, onClose }: Props) {
                 className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2"
               >
                 <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-zinc-800">
-                  {poster && <Image src={poster} alt="" fill className="object-cover" />}
+                  {poster && <Image src={poster} alt="" fill sizes="40px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-white">{title}</p>

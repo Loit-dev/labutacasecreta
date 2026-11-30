@@ -5,6 +5,11 @@ import DirectorPageBody from "@/components/director/DirectorPageBody";
 import BackLink from "@/components/layout/BackLink";
 import PosterWall from "@/components/layout/PosterWall";
 import { SITE_NAME } from "@/lib/site";
+import {
+  breadcrumbStructuredData,
+  jsonLdScript,
+  personStructuredData,
+} from "@/lib/structuredData";
 import { getDirectorDetails } from "@/lib/tmdb/shared";
 
 // No se pre-generan en el build (no hay una lista cerrada de ids):
@@ -62,8 +67,30 @@ export default async function Page({
 
   if (!director) notFound();
 
+  const url = `/director/${id}`;
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            personStructuredData(director, "Director", url)
+          ),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            breadcrumbStructuredData([
+              { name: "Inicio", path: "/" },
+              { name: director.name, path: url },
+            ])
+          ),
+        }}
+      />
+
       <PosterWall />
 
       <main

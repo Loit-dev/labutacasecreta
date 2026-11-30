@@ -210,7 +210,7 @@ export default function NotificacionesDialog({ userId, onClose }: Props) {
                 >
                   <div className="relative h-14 w-9 shrink-0 overflow-hidden rounded bg-zinc-800">
                     {item.posterUrl && (
-                      <Image src={item.posterUrl} alt="" fill className="object-cover" />
+                      <Image src={item.posterUrl} alt="" fill sizes="36px" className="object-cover" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

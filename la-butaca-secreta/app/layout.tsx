@@ -142,6 +142,17 @@ export default function RootLayout({
       `}
     >
       <body className="min-h-full flex flex-col">
+        {/*
+          Casi cualquier página pinta pósters servidos desde
+          image.tmdb.org (recomendaciones, catálogo, fichas de
+          título...). Sin esto, el navegador no abre la conexión
+          (DNS + TLS) hasta ver la primera <img>; con el preconnect
+          ya está lista cuando llega esa petición, lo que adelanta el
+          LCP en páginas donde el póster es la imagen más grande.
+        */}
+        <link rel="preconnect" href="https://image.tmdb.org" />
+        <link rel="dns-prefetch" href="https://image.tmdb.org" />
+
         <script
           type="application/ld+json"
           // Datos fijos y de confianza (sin nada que venga del

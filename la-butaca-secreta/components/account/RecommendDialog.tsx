@@ -145,7 +145,7 @@ export default function RecommendDialog({
                   >
                     <div className="relative h-11 w-8 shrink-0 overflow-hidden rounded bg-zinc-800">
                       {hit.poster && (
-                        <Image src={hit.poster} alt="" fill className="object-cover" />
+                        <Image src={hit.poster} alt="" fill sizes="32px" className="object-cover" />
                       )}
                     </div>
                     <span className="truncate text-sm text-white">
