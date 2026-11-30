@@ -205,23 +205,44 @@ async function destacados(
 
       if (match && known.has(`${item.type}|${match.id}`)) return null;
 
-      const base: CalendarEntry = match
-        ? toEntry(match, item.type, item.date, item.platform, note)
-        : {
-            // Sin coincidencia en TMDb: se enseña solo con el título.
-            // Id negativo y único para que no se mezcle con otros.
-            id: -(DESTACADOS.indexOf(item) + 1),
-            type: item.type,
-            title: item.query,
-            date: item.date,
-            poster: null,
-            overview: "",
-            rating: 0,
-            popularity: 0,
-            platforms: [item.platform],
-            note,
-            unverified: true,
-          };
+      let base: CalendarEntry;
+
+      if (match) {
+        base = toEntry(match, item.type, item.date, item.platform, note);
+      } else {
+        // Sin coincidencia en TMDb: se enseña solo con el título, sin
+        // ficha propia a la que enlazar (id negativo y único para que
+        // no se mezcle con otros). Pero que no haya ficha confirmada
+        // no significa que no haya ninguna imagen: antes se enseñaba
+        // directamente una tarjeta gris, cuando TVmaze (series) o
+        // Wikipedia casi siempre tienen algo, aunque sea un cartel
+        // provisional o una foto de producción — mejor eso que nada,
+        // la propia etiqueta "Sin contrastar" ya avisa de que no está
+        // confirmado.
+        let unverifiedPoster: string | null = null;
+
+        try {
+          unverifiedPoster = await getFallbackPoster(item.type, item.query);
+        } catch (error) {
+          logError("calendar.destacados.fallbackPoster", error, {
+            query: item.query,
+          });
+        }
+
+        base = {
+          id: -(DESTACADOS.indexOf(item) + 1),
+          type: item.type,
+          title: item.query,
+          date: item.date,
+          poster: unverifiedPoster,
+          overview: "",
+          rating: 0,
+          popularity: 0,
+          platforms: [item.platform],
+          note,
+          unverified: true,
+        };
+      }
 
       // Por delante de lo demás de su día, en el orden de la lista
       const position = DESTACADOS.indexOf(item);
