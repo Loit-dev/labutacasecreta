@@ -64,13 +64,18 @@ export const CANON: CanonEntry[] = [
   { title: "La regla del juego", query: "La regla del juego", year: 1939, decade: 1930, director: "Jean Renoir", country: "Francia" },
   { title: "Lo que el viento se llevó", query: "Lo que el viento se llevó", year: 1939, decade: 1930, director: "Victor Fleming", country: "Estados Unidos" },
   { title: "El mago de Oz", query: "El mago de Oz", year: 1939, decade: 1930, director: "Victor Fleming", country: "Estados Unidos" },
-  { title: "Blancanieves y los siete enanitos", query: "Blancanieves y los siete enanitos", year: 1937, decade: 1930, director: "David Hand", country: "Estados Unidos" },
+  // year real en TMDb: 1938 (estrenada en preestreno en dic. de 1937,
+  // pero su fecha de estreno general/primaria en TMDb es 1938; con
+  // 1937 el filtro de año no encontraba nada).
+  { title: "Blancanieves y los siete enanitos", query: "Blancanieves y los siete enanitos", year: 1938, decade: 1930, director: "David Hand", country: "Estados Unidos" },
   { title: "Ninotchka", query: "Ninotchka", year: 1939, decade: 1930, director: "Ernst Lubitsch", country: "Estados Unidos" },
   { title: "Vampyr", query: "Vampyr", year: 1932, decade: 1930, director: "Carl Theodor Dreyer", country: "Francia" },
 
   // --- 1940s ---
   { title: "Ciudadano Kane", query: "Ciudadano Kane", year: 1941, decade: 1940, director: "Orson Welles", country: "Estados Unidos" },
-  { title: "Casablanca", query: "Casablanca", year: 1942, decade: 1940, director: "Michael Curtiz", country: "Estados Unidos" },
+  // year real en TMDb: 1943 (estrenada en preestreno en 1942, pero su
+  // fecha de estreno primaria en TMDb es 1943; con 1942 no resolvía).
+  { title: "Casablanca", query: "Casablanca", year: 1943, decade: 1940, director: "Michael Curtiz", country: "Estados Unidos" },
   { title: "Qué bello es vivir", query: "Qué bello es vivir", year: 1946, decade: 1940, director: "Frank Capra", country: "Estados Unidos" },
   { title: "El halcón maltés", query: "El halcón maltés", year: 1941, decade: 1940, director: "John Huston", country: "Estados Unidos" },
   { title: "Ladrón de bicicletas", query: "Ladrón de bicicletas", year: 1948, decade: 1940, director: "Vittorio De Sica", country: "Italia" },
@@ -79,7 +84,9 @@ export const CANON: CanonEntry[] = [
   { title: "Luz de gas", query: "Luz de gas", year: 1944, decade: 1940, director: "George Cukor", country: "Estados Unidos" },
   { title: "Rebeca", query: "Rebeca", year: 1940, decade: 1940, director: "Alfred Hitchcock", country: "Estados Unidos" },
   { title: "Perdición", query: "Perdición", year: 1944, decade: 1940, director: "Billy Wilder", country: "Estados Unidos" },
-  { title: "El retrato de Jennie", query: "El retrato de Jennie", year: 1948, decade: 1940, director: "William Dieterle", country: "Estados Unidos" },
+  // query real en TMDb: "Portrait of Jennie" está catalogada solo como
+  // "Jennie" en español, no "El retrato de Jennie".
+  { title: "El retrato de Jennie", query: "Jennie", year: 1948, decade: 1940, director: "William Dieterle", country: "Estados Unidos" },
   { title: "Grandes esperanzas", query: "Grandes esperanzas", year: 1946, decade: 1940, director: "David Lean", country: "Reino Unido" },
 
   // --- 1950s ---
@@ -128,7 +135,9 @@ export const CANON: CanonEntry[] = [
   { title: "Sin aliento", query: "Al final de la escapada", year: 1960, decade: 1960, director: "Jean-Luc Godard", country: "Francia" },
   { title: "Jules y Jim", query: "Jules y Jim", year: 1962, decade: 1960, director: "François Truffaut", country: "Francia" },
   { title: "Belle de jour", query: "Belle de jour", year: 1967, decade: 1960, director: "Luis Buñuel", country: "Francia" },
-  { title: "Viridiana", query: "Viridiana", year: 1961, decade: 1960, director: "Luis Buñuel", country: "España" },
+  // year real en TMDb: 1962 (se estrenó en Cannes en 1961, pero su
+  // fecha de estreno primaria en TMDb es 1962; con 1961 no resolvía).
+  { title: "Viridiana", query: "Viridiana", year: 1962, decade: 1960, director: "Luis Buñuel", country: "España" },
   { title: "Amores de una rubia", query: "Amores de una rubia", year: 1965, decade: 1960, director: "Milos Forman", country: "Checoslovaquia" },
   { title: "El hombre de Rio", query: "El hombre de Río", year: 1964, decade: 1960, director: "Philippe de Broca", country: "Francia" },
   { title: "Charada", query: "Charada", year: 1963, decade: 1960, director: "Stanley Donen", country: "Estados Unidos" },
@@ -293,7 +302,9 @@ export const CANON: CanonEntry[] = [
   { title: "Coco", query: "Coco", year: 2017, decade: 2010, director: "Lee Unkrich", country: "Estados Unidos" },
 
   // --- 2020s ---
-  { title: "Nomadland", query: "Nomadland", year: 2020, decade: 2020, director: "Chloé Zhao", country: "Estados Unidos" },
+  // year real en TMDb: 2021 (estreno en festivales en 2020, pero su
+  // fecha de estreno primaria en TMDb es 2021; con 2020 no resolvía).
+  { title: "Nomadland", query: "Nomadland", year: 2021, decade: 2020, director: "Chloé Zhao", country: "Estados Unidos" },
   { title: "El poder del perro", query: "El poder del perro", year: 2021, decade: 2020, director: "Jane Campion", country: "Nueva Zelanda" },
   { title: "CODA", query: "CODA: Los sonidos del silencio", year: 2021, decade: 2020, director: "Sian Heder", country: "Estados Unidos" },
   { title: "Todo a la vez en todas partes", query: "Todo a la vez en todas partes", year: 2022, decade: 2020, director: "Daniel Kwan", country: "Estados Unidos" },
