@@ -34,19 +34,10 @@ export type ChristmasEntry = {
 };
 
 export const CHRISTMAS_MOVIES: ChristmasEntry[] = [
-  // --- 1940s ---
-  { title: "El bazar de las sorpresas", query: "El bazar de las sorpresas", year: 1940, decade: 1940, director: "Ernst Lubitsch", country: "Estados Unidos" },
-  { title: "Posada para las Navidades", query: "Posada para las Navidades", year: 1942, decade: 1940, director: "Mark Sandrich", country: "Estados Unidos" },
-  { title: "Cita en San Luis", query: "Cita en San Luis", year: 1944, decade: 1940, director: "Vincente Minnelli", country: "Estados Unidos" },
-  { title: "Qué bello es vivir", query: "Qué bello es vivir", year: 1946, decade: 1940, director: "Frank Capra", country: "Estados Unidos" },
-  { title: "Milagro en la calle 34", query: "Milagro en la calle 34", year: 1947, decade: 1940, director: "George Seaton", country: "Estados Unidos" },
-
-  // --- 1950s ---
-  { title: "Cuento de Navidad", query: "Cuento de Navidad", year: 1951, decade: 1950, director: "Brian Desmond Hurst", country: "Reino Unido" },
-  { title: "Blanca Navidad", query: "Blanca Navidad", year: 1954, decade: 1950, director: "Michael Curtiz", country: "Estados Unidos" },
-
-  // --- 1970s ---
-  { title: "Scrooge", query: "Scrooge", year: 1970, decade: 1970, director: "Ronald Neame", country: "Reino Unido" },
+  // Orden a propósito: 80s/90s primero (lo que pide el usuario para
+  // la portada de la lista — no son las más viejas, pero sí las más
+  // reconocibles/nostálgicas para la mayoría), el resto de décadas
+  // después en el mismo orden relativo que antes.
 
   // --- 1980s ---
   { title: "Entre pillos anda el juego", query: "Entre pillos anda el juego", year: 1983, decade: 1980, director: "John Landis", country: "Estados Unidos" },
@@ -66,6 +57,20 @@ export const CHRISTMAS_MOVIES: ChristmasEntry[] = [
   { title: "Milagro en la calle 34 (1994)", query: "Milagro en la calle 34", year: 1994, decade: 1990, director: "Les Mayfield", country: "Estados Unidos" },
   { title: "Santa Cláusula", query: "Santa Cláusula", year: 1994, decade: 1990, director: "John Pasquin", country: "Estados Unidos" },
   { title: "Un padre en apuros", query: "Un padre en apuros", year: 1996, decade: 1990, director: "Brian Levant", country: "Estados Unidos" },
+
+  // --- 1940s ---
+  { title: "El bazar de las sorpresas", query: "El bazar de las sorpresas", year: 1940, decade: 1940, director: "Ernst Lubitsch", country: "Estados Unidos" },
+  { title: "Posada para las Navidades", query: "Posada para las Navidades", year: 1942, decade: 1940, director: "Mark Sandrich", country: "Estados Unidos" },
+  { title: "Cita en San Luis", query: "Cita en San Luis", year: 1944, decade: 1940, director: "Vincente Minnelli", country: "Estados Unidos" },
+  { title: "Qué bello es vivir", query: "Qué bello es vivir", year: 1946, decade: 1940, director: "Frank Capra", country: "Estados Unidos" },
+  { title: "Milagro en la calle 34", query: "Milagro en la calle 34", year: 1947, decade: 1940, director: "George Seaton", country: "Estados Unidos" },
+
+  // --- 1950s ---
+  { title: "Cuento de Navidad", query: "Cuento de Navidad", year: 1951, decade: 1950, director: "Brian Desmond Hurst", country: "Reino Unido" },
+  { title: "Blanca Navidad", query: "Blanca Navidad", year: 1954, decade: 1950, director: "Michael Curtiz", country: "Estados Unidos" },
+
+  // --- 1970s ---
+  { title: "Scrooge", query: "Scrooge", year: 1970, decade: 1970, director: "Ronald Neame", country: "Reino Unido" },
 
   // --- 2000s ---
   { title: "El Grinch", query: "El Grinch", year: 2000, decade: 2000, director: "Ron Howard", country: "Estados Unidos" },
