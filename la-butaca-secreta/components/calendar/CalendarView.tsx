@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { StarFilledIcon } from "@/components/icons/Icons";
@@ -127,22 +128,34 @@ function EntryItem({
       )}
 
       <div className="min-w-0 flex-1">
-        <a
-          href={
-            entry.id > 0
-              ? `https://www.themoviedb.org/${entry.type}/${entry.id}?language=es-ES`
-              : `https://www.themoviedb.org/search?query=${encodeURIComponent(entry.title)}`
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-          className="line-clamp-2 text-sm font-semibold text-white underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          {entry.title}
-          <span className="sr-only">
-            {" "}
-            (se abre en una pestaña nueva)
-          </span>
-        </a>
+        {entry.id > 0 ? (
+          // Con id de TMDb conocido ya tenemos ficha propia: enlazar
+          // ahí en vez de a TMDb (antes se mandaba tráfico fuera del
+          // sitio sin motivo, y de paso perdíamos la oportunidad de
+          // que esa ficha reciba enlaces internos y visitas).
+          <Link
+            href={`/${entry.type === "tv" ? "serie" : "pelicula"}/${entry.id}`}
+            className="line-clamp-2 text-sm font-semibold text-white underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {entry.title}
+          </Link>
+        ) : (
+          // Sin id confirmado (anuncio sin ficha de TMDb todavía) no
+          // hay página propia que enlazar: buscarlo en TMDb es lo
+          // único útil.
+          <a
+            href={`https://www.themoviedb.org/search?query=${encodeURIComponent(entry.title)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="line-clamp-2 text-sm font-semibold text-white underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {entry.title}
+            <span className="sr-only">
+              {" "}
+              (se abre en una pestaña nueva)
+            </span>
+          </a>
+        )}
 
         <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
           {entry.type === "tv" ? "Serie" : "Película"}
