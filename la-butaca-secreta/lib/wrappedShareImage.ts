@@ -1086,8 +1086,55 @@ export async function createWrappedShareImage(
 
   drawWrappedShareImage(ctx, fullOptions, canvasHeight);
 
+  // Esta es la única imagen para compartir cuyo contenido puede no
+  // caber en el formato Story estándar (ver el aviso de canvasHeight
+  // más arriba): cuando eso pasa, `canvas` sale más alto que
+  // SHARE_HEIGHT, y esa imagen "alta" no encaja exactamente como
+  // Story en Instagram (la recorta o la deja con bandas). Para que
+  // SIEMPRE salga a 1080×1920 exactos, si hubo que crecer, se reduce
+  // todo el contenido ya dibujado de forma uniforme (mismo ancho que
+  // alto, sin estirar ni deformar nada) hasta que quepa en 1920 de
+  // alto, y se centra sobre el lienzo final con bandas verticales del
+  // mismo color de fondo a los lados. Cuando no hizo falta crecer
+  // (el caso normal), esto no cambia nada: se copia tal cual.
+  const finalCanvas = document.createElement("canvas");
+
+  finalCanvas.width = SHARE_WIDTH;
+  finalCanvas.height = SHARE_HEIGHT;
+
+  const finalCtx = finalCanvas.getContext("2d");
+
+  if (!finalCtx) {
+    throw new Error("Tu navegador no puede crear la imagen.");
+  }
+
+  if (canvasHeight <= SHARE_HEIGHT) {
+    finalCtx.drawImage(canvas, 0, 0);
+  } else {
+    // Mismo tono que el degradado de drawBackdrop (lib/shareImage.ts)
+    // para que las bandas laterales no se noten como un añadido.
+    finalCtx.fillStyle = "#09090b";
+    finalCtx.fillRect(0, 0, SHARE_WIDTH, SHARE_HEIGHT);
+
+    const scale = SHARE_HEIGHT / canvasHeight;
+    const scaledWidth = SHARE_WIDTH * scale;
+    const offsetX = (SHARE_WIDTH - scaledWidth) / 2;
+
+    finalCtx.drawImage(
+      canvas,
+      0,
+      0,
+      SHARE_WIDTH,
+      canvasHeight,
+      offsetX,
+      0,
+      scaledWidth,
+      SHARE_HEIGHT
+    );
+  }
+
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => {
+    finalCanvas.toBlob((blob) => {
       if (blob) resolve(blob);
       else reject(new Error("No se pudo crear la imagen."));
     }, "image/png");
