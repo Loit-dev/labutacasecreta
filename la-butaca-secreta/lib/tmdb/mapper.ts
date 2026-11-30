@@ -159,6 +159,15 @@ export interface Recommendation {
   title: string;
   year: number;
   rating: number;
+  // Número de votos de TMDb detrás de `rating`. Necesario para el
+  // aggregateRating del JSON-LD de Movie/TVSeries: Google exige
+  // ratingCount (o reviewCount) para mostrar estrellas en resultados,
+  // no basta con la nota media. Ver lib/structuredData.ts.
+  voteCount: number;
+  // Fecha completa de estreno (YYYY-MM-DD), cuando TMDb la da; `year`
+  // de arriba es solo el año, para datePublished en JSON-LD conviene
+  // la fecha completa si existe.
+  releaseDate?: string;
   runtime: number;
   genres: string[];
   overview: string;
@@ -363,6 +372,11 @@ export function mapRecommendation(
     rating: Number(
       item.vote_average.toFixed(1)
     ),
+
+    voteCount: item.vote_count ?? 0,
+
+    releaseDate:
+      item.release_date ?? item.first_air_date ?? undefined,
 
     runtime:
       details?.runtime ??

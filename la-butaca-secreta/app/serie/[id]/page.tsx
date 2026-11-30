@@ -5,6 +5,11 @@ import BackLink from "@/components/layout/BackLink";
 import PosterWall from "@/components/layout/PosterWall";
 import TitlePageBody from "@/components/title/TitlePageBody";
 import { SITE_NAME } from "@/lib/site";
+import {
+  breadcrumbStructuredData,
+  jsonLdScript,
+  titleStructuredData,
+} from "@/lib/structuredData";
 import { getTitleDetails } from "@/lib/tmdb/shared";
 import { getProductionTrivia } from "@/lib/wikipedia";
 
@@ -51,7 +56,11 @@ export async function generateMetadata({
       url,
       images: show.poster ? [show.poster] : undefined,
     },
-    twitter: { title, description },
+    twitter: {
+      title,
+      description,
+      images: show.poster ? [show.poster] : undefined,
+    },
   };
 }
 
@@ -69,9 +78,31 @@ export default async function Page({
   // ficha sencillamente no muestra el bloque de curiosidades (igual
   // que en /pelicula/[id]).
   const trivia = await getProductionTrivia(show.title, show.year);
+  const url = `/serie/${id}`;
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            titleStructuredData("tv", show, url)
+          ),
+        }}
+      />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            breadcrumbStructuredData([
+              { name: "Inicio", path: "/" },
+              { name: show.title, path: url },
+            ])
+          ),
+        }}
+      />
+
       <PosterWall />
 
       <main

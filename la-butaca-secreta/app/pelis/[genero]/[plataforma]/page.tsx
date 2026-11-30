@@ -6,6 +6,7 @@ import BackLink from "@/components/layout/BackLink";
 import PosterWall from "@/components/layout/PosterWall";
 import { fetchCatalogPage, titlesPhrase } from "@/lib/catalog";
 import { SITE_NAME } from "@/lib/site";
+import { breadcrumbStructuredData, jsonLdScript } from "@/lib/structuredData";
 
 // No se pre-generan en el build (requeriría TMDB_API_TOKEN y red ahí
 // mismo): se generan a demanda en la primera visita a cada URL y se
@@ -59,6 +60,21 @@ export default async function Page({
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            breadcrumbStructuredData([
+              { name: "Inicio", path: "/" },
+              {
+                name: `Películas de ${page.genre.label} en ${page.platform.label}`,
+                path: `/pelis/${genero}/${plataforma}`,
+              },
+            ])
+          ),
+        }}
+      />
+
       <PosterWall />
 
       <main
