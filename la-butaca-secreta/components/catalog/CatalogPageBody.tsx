@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import CatalogGrid from "./CatalogGrid";
 import { BoltIcon } from "@/components/icons/Icons";
-import { CATALOG_GENRES, type CatalogPage } from "@/lib/catalog";
+import { CATALOG_GENRES, titlesPhrase, type CatalogPage } from "@/lib/catalog";
 import { PLATFORMS } from "@/lib/platforms";
 
 type Props = {
@@ -23,6 +23,7 @@ export default function CatalogPageBody({
   page,
 }: Props) {
   const { genre, platform, items } = page;
+  const titles = titlesPhrase(items);
 
   return (
     <>
@@ -33,8 +34,12 @@ export default function CatalogPageBody({
       <p className="mt-2 max-w-2xl text-sm text-zinc-300 md:text-base">
         {capitalize(nounPlural)} de {genre.label} disponibles ahora
         mismo en {platform.label}, ordenadas por lo que más se está
-        viendo. Si prefieres que te eligamos nosotros según tu ánimo
-        de hoy, prueba el cuestionario o Butaca Exprés.
+        viendo
+        {titles
+          ? <>, con {titles} entre las que más están sonando ahora mismo</>
+          : null}
+        . Si prefieres que te eligamos nosotros según tu ánimo de hoy,
+        prueba el cuestionario o Butaca Exprés.
       </p>
 
       {items.length > 0 ? (

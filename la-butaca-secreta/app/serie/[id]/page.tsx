@@ -6,6 +6,7 @@ import PosterWall from "@/components/layout/PosterWall";
 import TitlePageBody from "@/components/title/TitlePageBody";
 import { SITE_NAME } from "@/lib/site";
 import { getTitleDetails } from "@/lib/tmdb/shared";
+import { getProductionTrivia } from "@/lib/wikipedia";
 
 // No se pre-generan en el build (no hay una lista cerrada de ids):
 // se generan a demanda en la primera visita y se cachean 6h (21600 s,
@@ -64,6 +65,11 @@ export default async function Page({
 
   if (!show) notFound();
 
+  // Si Wikipedia no tiene nada aprovechable, trivia es null y la
+  // ficha sencillamente no muestra el bloque de curiosidades (igual
+  // que en /pelicula/[id]).
+  const trivia = await getProductionTrivia(show.title, show.year);
+
   return (
     <>
       <PosterWall />
@@ -102,7 +108,7 @@ export default async function Page({
         >
           <BackLink />
 
-          <TitlePageBody type="tv" title={show} />
+          <TitlePageBody type="tv" title={show} trivia={trivia} />
         </section>
       </main>
     </>

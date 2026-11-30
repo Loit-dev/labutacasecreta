@@ -89,6 +89,27 @@ export type CatalogPage = {
 };
 
 /**
+ * Nombres de hasta 3 títulos reales de un listado, en forma de frase
+ * ("Title A, Title B o Title C"). Se usa para tejer contenido real y
+ * distinto en las 40 páginas de género+plataforma (título, meta-
+ * descripción y párrafo de intro): sin esto, el texto solo cambia el
+ * género/plataforma y Google las trata como contenido plantillado
+ * casi duplicado (causa confirmada de que las rastree y no las
+ * indexe). Devuelve "" si no hay títulos (listado vacío).
+ */
+export function titlesPhrase(items: Recommendation[]): string {
+  const names = items.slice(0, 3).map((item) => item.title);
+
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+
+  const last = names[names.length - 1];
+  const rest = names.slice(0, -1);
+
+  return `${rest.join(", ")} o ${last}`;
+}
+
+/**
  * Carga los títulos de una combinación género+plataforma. Devuelve
  * null si el género o la plataforma no existen (404 en la página).
  */

@@ -11,7 +11,6 @@ import type { ProductionTrivia } from "@/lib/wikipedia";
 type Props = {
   type: "movie" | "tv";
   title: Recommendation;
-  // Solo en /pelicula/[id] por ahora (ver app/pelicula/[id]/page.tsx).
   // null cuando Wikipedia no tiene nada aprovechable para este título.
   trivia?: ProductionTrivia | null;
 };

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import CatalogPageBody from "@/components/catalog/CatalogPageBody";
 import BackLink from "@/components/layout/BackLink";
 import PosterWall from "@/components/layout/PosterWall";
-import { fetchCatalogPage } from "@/lib/catalog";
+import { fetchCatalogPage, titlesPhrase } from "@/lib/catalog";
 import { SITE_NAME } from "@/lib/site";
 
 // No se pre-generan en el build (requeriría TMDB_API_TOKEN y red ahí
@@ -30,8 +30,12 @@ export async function generateMetadata({
 
   if (!page) return {};
 
+  const titles = titlesPhrase(page.items);
+
   const title = `Las mejores películas de ${page.genre.label} en ${page.platform.label}`;
-  const description = `${SITE_NAME} te propone películas de ${page.genre.label} disponibles ahora en ${page.platform.label}, ordenadas por lo que más se está viendo.`;
+  const description = titles
+    ? `${SITE_NAME} te propone películas de ${page.genre.label} en ${page.platform.label}, con ${titles} entre las que más están sonando ahora mismo.`
+    : `${SITE_NAME} te propone películas de ${page.genre.label} disponibles ahora en ${page.platform.label}, ordenadas por lo que más se está viendo.`;
   const url = `/pelis/${genero}/${plataforma}`;
 
   return {
