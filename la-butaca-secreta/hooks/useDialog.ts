@@ -15,12 +15,26 @@ const FOCUSABLE =
  * - bloquea el scroll del fondo,
  * - al cerrarse devuelve el foco a lo que lo tenía antes.
  *
- * `onClose` debe ser estable (useCallback).
+ * No hace falta que `onClose` sea estable: aquí se guarda en una ref
+ * que se actualiza en cada render, así que el efecto de abajo solo se
+ * ejecuta una vez al montar y una vez al desmontar — nunca en cada
+ * tecla. Antes, al pasar un `onClose` recreado en cada render (lo
+ * normal: `onCancel={() => setX(null)}`), el efecto se desmontaba y
+ * volvía a montar en cada pulsación dentro de un <textarea> del
+ * diálogo, devolviendo el foco al elemento anterior a mitad de
+ * escritura — se notaba como si la ventana se cerrara sola al
+ * escribir una reseña.
  */
 export function useDialog<T extends HTMLElement>(
   onClose: () => void
 ) {
   const ref = useRef<T>(null);
+
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const previousFocus =
@@ -44,7 +58,7 @@ export function useDialog<T extends HTMLElement>(
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -86,7 +100,9 @@ export function useDialog<T extends HTMLElement>(
 
       previousFocus?.focus();
     };
-  }, [onClose]);
+    // Deliberadamente sin `onClose` en las dependencias: se lee de
+    // onCloseRef (ver arriba) para que este efecto monte una sola vez.
+  }, []);
 
   return ref;
 }
