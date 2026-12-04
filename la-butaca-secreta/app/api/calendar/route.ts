@@ -33,7 +33,14 @@ import { IMPORTADOS } from "@/data/calendar/decine21";
 import { clientIp, isRateLimited } from "@/lib/rateLimit";
 import { logError } from "@/lib/log";
 
-export const dynamic = "force-dynamic";
+// Antes era force-dynamic: la respuesta solo depende de `month` (nada
+// personalizado por usuario), así que cada visita repetía las ~10
+// consultas simultáneas a TMDb por plataforma/tipo más TVmaze, logos y
+// el fallback de pósters — el gasto que el comentario de abajo ya
+// advertía, pero en cada petición en vez de solo la primera. Con
+// revalidate se cachea por mes (igual que canon/navidad) y el trabajo
+// pesado se hace como mucho una vez por hora.
+export const revalidate = 3600;
 
 // Comprobar un mes entero contra TVmaze son muchas consultas la primera vez
 export const maxDuration = 60;
